@@ -209,5 +209,85 @@ class StatementLineageTests(unittest.TestCase):
         self.assertIn(("lh", "dbo", "silver"), flow.writes)
 
 
+def _write(path: Path, content) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content if isinstance(content, str) else json.dumps(content), "utf-8")
+
+
+def _store(id, type, ws, name, columns, **extra):
+    return {"id": id, "type": type, "workspace": ws, "displayName": name, "capturedAt": "t", "sqlEndpoint": "",
+            "shortcuts": [], "method": "sql", "label": "columns", "source": "test", "columns": columns, **extra}
+
+
+class CrossWorkspaceBuildTests(unittest.TestCase):
+    """RAW lakehouse -> shortcut in DATA lakehouse -> notebook -> pipeline Copy -> warehouse proc and view."""
+
+    def test_build_links_shortcuts_notebooks_pipelines_and_warehouse_sql(self):
+        from fabric_lineage.graph import build
+        raw_ws, data_ws = "w-raw", "w-data"
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = Path(tmp)
+            _write(raw / "capture.json", {"scope": [{"id": data_ws, "displayName": "DATA"}],
+                                          "workspaces": {raw_ws: "RAW", data_ws: "DATA"}, "capturedAt": "t"})
+            items = [{"id": "lr", "type": "Lakehouse", "displayName": "raw_lh", "workspaceId": raw_ws},
+                     {"id": "ld", "type": "Lakehouse", "displayName": "data_lh", "workspaceId": data_ws},
+                     {"id": "wh", "type": "Warehouse", "displayName": "dwh", "workspaceId": data_ws},
+                     {"id": "nb", "type": "Notebook", "displayName": "clean", "workspaceId": data_ws},
+                     {"id": "pl", "type": "DataPipeline", "displayName": "copy", "workspaceId": data_ws}]
+            _write(raw / "items.json", items)
+            _write(raw / "stores" / "lr.json", _store("lr", "Lakehouse", raw_ws, "raw_lh",
+                                                      [["dbo", "orders", "id", "int"], ["dbo", "orders", "qty", "int"]]))
+            _write(raw / "stores" / "ld.json", _store(
+                "ld", "Lakehouse", data_ws, "data_lh",
+                [["dbo", "orders", "id", "int"], ["dbo", "orders", "qty", "int"],
+                 ["dbo", "clean", "id", "int"], ["dbo", "clean", "qty2", "int"]],
+                shortcuts=[{"path": "Tables/dbo", "name": "orders",
+                            "target": {"oneLake": {"workspaceId": raw_ws, "itemId": "lr", "path": "Tables/dbo/orders"}}}]))
+            _write(raw / "stores" / "wh.json", _store(
+                "wh", "Warehouse", data_ws, "dwh",
+                [["dbo", "staged", "id", "int"], ["dbo", "staged", "qty2", "int"],
+                 ["dbo", "facts", "id", "int"], ["dbo", "facts", "total", "int"]], method="ddl"))
+            _write(raw / "definitions" / "wh" / "dbo" / "StoredProcedures" / "load.sql",
+                   "CREATE PROCEDURE dbo.load AS\nBEGIN\n INSERT INTO dbo.facts (id, total) "
+                   "SELECT id, qty2 * 2 FROM dbo.staged;\nEND\nGO\n")
+            _write(raw / "definitions" / "wh" / "dbo" / "Views" / "v_facts.sql",
+                   "CREATE VIEW dbo.v_facts AS SELECT id, total AS amount FROM dbo.facts\nGO\n")
+            _write(raw / "definitions" / "nb" / "notebook-content.py", (
+                "# METADATA ********************\n\n# META {\"dependencies\": {\"lakehouse\": "
+                "{\"default_lakehouse\": \"ld\"}}}\n\n# CELL ********************\n\n"
+                "df = spark.read.table(\"dbo.orders\")\n"
+                "df.select(\"id\", (df.qty * 2).alias(\"qty2\")).write.saveAsTable(\"dbo.clean\")\n"))
+            sink = {"datasetSettings": {"type": "DataWarehouseTable", "linkedService": {"properties": {
+                "typeProperties": {"artifactId": "wh", "workspaceId": data_ws}}},
+                "typeProperties": {"schema": "dbo", "table": "staged"}}}
+            source = {"datasetSettings": {"type": "LakehouseTable", "linkedService": {"properties": {
+                "typeProperties": {"artifactId": "ld", "workspaceId": data_ws}}},
+                "typeProperties": {"schema": "dbo", "table": "clean"}}}
+            _write(raw / "definitions" / "pl" / "pipeline-content.json", {"properties": {"activities": [
+                {"type": "ForEach", "typeProperties": {"activities": [
+                    {"type": "Copy", "name": "to dwh", "typeProperties": {"source": source, "sink": sink}}]}}]}})
+            snapshot = build(raw)
+        edges = {(e["source"].split(":", 1)[1], e["target"].split(":", 1)[1]) for e in snapshot["edges"]}
+        chain = [("lr:dbo.orders.qty", "ld:dbo.orders.qty"), ("ld:dbo.orders.qty", "ld:dbo.clean.qty2"),
+                 ("ld:dbo.clean.qty2", "wh:dbo.staged.qty2"), ("wh:dbo.staged.qty2", "wh:dbo.facts.total"),
+                 ("wh:dbo.facts.total", "wh:dbo.v_facts.amount")]
+        for link in chain:
+            self.assertIn(link, edges)
+        workspaces = {n["id"]: n["workspace"] for n in snapshot["nodes"]}
+        self.assertEqual(workspaces["sql:lr:dbo.orders.qty"], "RAW")
+        self.assertEqual(workspaces["sql:wh:dbo.v_facts.amount"], "DATA")
+        self.assertEqual(snapshot["version"], 2)
+
+    def test_pipeline_dynamic_tables_become_gaps(self):
+        from fabric_lineage.pipeline import copies
+        sink = {"datasetSettings": {"type": "LakehouseTable", "linkedService": {"properties": {
+            "typeProperties": {"artifactId": "x"}}}, "typeProperties": {"table": {"value": "@item()", "type": "Expression"}}}}
+        [copy] = copies({"properties": {"activities": [{"type": "Copy", "typeProperties": {
+            "source": {"datasetSettings": {"type": "AzureSqlTable"}}, "sink": sink}}]}}, "w")
+        self.assertIsNone(copy.source)
+        self.assertIsNone(copy.sink)
+        self.assertEqual(len(copy.gaps), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

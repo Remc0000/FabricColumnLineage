@@ -12,6 +12,7 @@ from . import VERSION
 from .dbt import catalog_schema, manifest_lineage, relation
 from .powerbi import dax_references, onelake_targets, parse_report, parse_tmdl
 from .spark import SparkFlow, parse_notebook
+from .pipeline import copies
 from .sqlflow import Flow
 from .warehouse import batches, scripts
 
@@ -327,6 +328,37 @@ def build(raw: Path) -> dict:
                            "code is not executed and dynamic names become gaps.")
         graph.gaps += gaps
         _emit(graph, links, mapping, stores, [evidence], "Spark", ws_name(item["workspaceId"]))
+
+    for id, item in items.items():
+        path = raw / "definitions" / id / "pipeline-content.json"
+        if item["type"] != "DataPipeline" or not path.exists():
+            continue
+        evidence = f"pipeline-{id}"
+        graph.add_evidence(evidence, f"Pipeline {item['displayName']} Copy activities",
+                           "DataPipeline getDefinition pipeline-content.json", [path], captured,
+                           "Copy activity source, sink and translator mappings; without explicit mappings Copy "
+                           "maps columns by name, so only columns present on both sides are linked.")
+        for activity in copies(json.loads(path.read_text("utf-8") or "{}"), item["workspaceId"]):
+            prefix = f"Pipeline {item['displayName']} / {activity.name}"
+            graph.gaps += [f"{prefix}: {gap}" for gap in activity.gaps]
+            if not activity.source or not activity.sink:
+                continue
+            ends = [(stores.resolve(e.item), e) for e in (activity.source, activity.sink)]
+            if not all(store for store, _ in ends):
+                graph.gaps.append(f"{prefix}: source or sink store metadata was not captured")
+                continue
+            (source_store, source), (sink_store, sink) = ends
+            source_cols = stores.columns[source_store].get(source.schema, {}).get(source.table, {})
+            sink_cols = stores.columns[sink_store].get(sink.schema, {}).get(sink.table, {})
+            pairs = activity.mappings or [(c, c) for c in source_cols if c in sink_cols]
+            how = "explicit mapping" if activity.mappings else "name-based default mapping"
+            for source_col, sink_col in pairs:
+                if source_col not in source_cols or sink_col not in sink_cols:
+                    graph.gaps.append(f"{prefix}: mapping {source_col} -> {sink_col} references an uncaptured column")
+                    continue
+                graph.edge(_sql_id(source_store, source.schema, source.table, source_col),
+                           _sql_id(sink_store, sink.schema, sink.table, sink_col), "derived", evidence,
+                           f"{prefix} Copy ({how})")
 
     reports = [item for item in items.values() if item["type"] == "Report"]
     for model_id, model_item in ((id, item) for id, item in items.items() if item["type"] == "SemanticModel"):

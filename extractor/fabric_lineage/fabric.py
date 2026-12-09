@@ -202,7 +202,7 @@ COLUMN_METHODS = {
     "ddl": ("Warehouse table DDL", "Warehouse getDefinition CREATE TABLE scripts (metadata only)"),
 }
 STORE_TYPES = {"Lakehouse", "Warehouse"}
-PRODUCER_TYPES = {"DataBuildToolJob", "Notebook"}
+PRODUCER_TYPES = {"DataBuildToolJob", "Notebook", "DataPipeline"}
 
 
 def bindings(item: dict, folder: Path) -> list[dict]:
@@ -230,6 +230,12 @@ def bindings(item: dict, folder: Path) -> list[dict]:
         for known in [{"id": warehouse.get("default_warehouse")}, *(warehouse.get("known_warehouses") or [])]:
             if known.get("id"):
                 found.append({"workspaceId": ws, "id": known["id"].lower(), "relation": "notebook warehouse"})
+    elif item["type"] == "DataPipeline" and (folder / "pipeline-content.json").exists():
+        from .pipeline import copies
+        content = json.loads((folder / "pipeline-content.json").read_text("utf-8") or "{}")
+        for copy in copies(content, ws):
+            found += [{"workspaceId": e.workspace, "id": e.item, "relation": f"pipeline copy {side}"}
+                      for side, e in (("source", copy.source), ("sink", copy.sink)) if e]
     elif item["type"] == "SemanticModel":
         for path in folder.rglob("expressions.tmdl"):
             text = path.read_text("utf-8")
@@ -361,7 +367,7 @@ class Crawl:
         except (RuntimeError, TimeoutError) as error:
             self.gaps.append(f"{item['type']} {item['displayName']}: definition unavailable ({_status(error)})")
             return
-        if item["id"] in self.up or item["type"] in {"SemanticModel", "Notebook", "DataBuildToolJob"}:
+        if item["id"] in self.up or item["type"] in {"SemanticModel", *PRODUCER_TYPES}:
             for binding in bindings(item, folder):
                 store = self.resolve(binding["workspaceId"], binding["id"],
                                      f"{item['type']} {item['displayName']} {binding['relation']}")
@@ -454,7 +460,7 @@ def extract(workspaces: list[str] | str, raw: Path, tenant: str | None = None, t
     for stale in ("definitions", "relations", "stores", "dbt", "candidates", "sql"):
         shutil.rmtree(raw / stale, ignore_errors=True)
     captured = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    definitions = DEFINITION_TYPES | {"Warehouse", "Notebook"}
+    definitions = DEFINITION_TYPES | {"Warehouse", "Notebook", "DataPipeline"}
     crawl = Crawl(fabric, raw, max_items)
     crawl.run(scope, definitions)
     items = sorted(crawl.items.values(), key=lambda item: (item["workspaceId"], item["type"], item["displayName"]))

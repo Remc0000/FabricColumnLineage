@@ -5,6 +5,7 @@ export interface LineageNode {
   kind: string;
   layer: number;
   evidence: string[];
+  workspace?: string;
 }
 
 export interface LineageEdge {
@@ -29,6 +30,7 @@ export interface FabricItem {
   id: string;
   name: string;
   type: string;
+  workspace?: string;
 }
 
 export interface ItemRelation {
@@ -39,7 +41,7 @@ export interface ItemRelation {
 }
 
 export interface LineageSnapshot {
-  version: 1;
+  version: 1 | 2;
   extractedAt: string;
   dbtGeneratedAt: string;
   workspace: string;
@@ -59,7 +61,7 @@ const strings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
 export function parseSnapshot(value: unknown): LineageSnapshot {
-  if (!isRecord(value) || value.version !== 1 ||
+  if (!isRecord(value) || (value.version !== 1 && value.version !== 2) ||
       typeof value.extractedAt !== 'string' || typeof value.dbtGeneratedAt !== 'string' ||
       typeof value.workspace !== 'string' || typeof value.extractorVersion !== 'string' ||
       typeof value.reports !== 'number' || !strings(value.gaps) ||
@@ -71,7 +73,8 @@ export function parseSnapshot(value: unknown): LineageSnapshot {
         typeof node.kind !== 'string' || typeof node.layer !== 'number' ||
         !strings(node.evidence)) throw new Error('Invalid lineage node');
     return { id: node.id, label: node.label, dataset: node.dataset, kind: node.kind,
-      layer: node.layer, evidence: node.evidence };
+      layer: node.layer, evidence: node.evidence,
+      ...(typeof node.workspace === 'string' ? { workspace: node.workspace } : {}) };
   });
   const evidence = value.evidence.map((entry): Evidence => {
     if (!isRecord(entry) || typeof entry.id !== 'string' || typeof entry.label !== 'string' ||
@@ -105,7 +108,8 @@ export function parseSnapshot(value: unknown): LineageSnapshot {
   const parsedItems = items.map((item): FabricItem => {
     if (!isRecord(item) || typeof item.id !== 'string' || typeof item.name !== 'string' ||
         typeof item.type !== 'string') throw new Error('Invalid Fabric item');
-    return { id: item.id, name: item.name, type: item.type };
+    return { id: item.id, name: item.name, type: item.type,
+      ...(typeof item.workspace === 'string' ? { workspace: item.workspace } : {}) };
   });
   const itemIds = new Set(parsedItems.map((item) => item.id));
   const parsedRelations = itemRelations.map((relation): ItemRelation => {
@@ -116,7 +120,7 @@ export function parseSnapshot(value: unknown): LineageSnapshot {
     return { item: relation.item, dependsOn: relation.dependsOn, type: relation.type,
       source: relation.source };
   });
-  return { version: 1, nodes, edges, evidence, gaps: value.gaps,
+  return { version: value.version, nodes, edges, evidence, gaps: value.gaps,
     items: parsedItems, itemRelations: parsedRelations,
     extractedAt: value.extractedAt, dbtGeneratedAt: value.dbtGeneratedAt,
     workspace: value.workspace, extractorVersion: value.extractorVersion, reports: value.reports };

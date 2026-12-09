@@ -37,7 +37,7 @@ function Explorer({ data }: { data: LineageSnapshot }) {
   const height = Math.max(360, ...columns.map((layer) =>
     nodes.filter((node) => node.layer === layer).length * 88 + 70));
   const matches = data.nodes.filter((node) =>
-    `${node.dataset} ${node.label}`.toLowerCase().includes(search.toLowerCase()));
+    `${node.workspace ?? ''} ${node.dataset} ${node.label}`.toLowerCase().includes(search.toLowerCase()));
   return (
     <main className="min-h-screen bg-background text-foreground font-base">
       <header className="flex flex-wrap items-center justify-between gap-400 border-b border-border p-600">
@@ -67,7 +67,7 @@ function Explorer({ data }: { data: LineageSnapshot }) {
             {matches.map((node) => <button key={node.id} onClick={() => { setSelected(node.id); setEdgeId(undefined); }}
               aria-pressed={node.id === selected}
               className={`block w-full text-left rounded-lg p-300 mb-100 border ${node.id === selected ? 'border-primary bg-accent' : 'border-transparent hover:bg-muted'}`}>
-              <span className="block text-200 text-muted-foreground">{node.dataset}</span>
+              <span className="block text-200 text-muted-foreground">{node.workspace ? `${node.workspace} · ` : ''}{node.dataset}</span>
               <span className="text-300 font-semibold">{node.label}</span>
               <span className="block text-200 text-primary">{node.kind}</span>
             </button>)}
@@ -119,7 +119,7 @@ function Explorer({ data }: { data: LineageSnapshot }) {
                   role="button" tabIndex={0} aria-label={`${node.dataset}: ${node.label}`}
                   onClick={() => { setSelected(node.id); setEdgeId(undefined); }}
                   onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { setSelected(node.id); setEdgeId(undefined); } }}>
-                  <title>{node.dataset}.{node.label}</title>
+                  <title>{node.workspace ? `${node.workspace} / ` : ''}{node.dataset}.{node.label}</title>
                   <rect width="225" height="62" rx="8" strokeWidth={selected === node.id ? 2 : 1}
                     className={selected === node.id ? 'fill-accent stroke-primary' : 'fill-card stroke-border'} />
                   <text x="12" y="21" className="fill-muted-foreground text-200">{node.dataset.slice(-33)}</text>
@@ -131,7 +131,7 @@ function Explorer({ data }: { data: LineageSnapshot }) {
           <p className="my-300 text-200 text-muted-foreground">Solid: declared in a Fabric definition (Direct Lake sourceColumn, report field binding). Dashed: parsed from dbt SQL or DAX, or a table-level dependency. Select a link to inspect its evidence.</p>
           <section className="rounded-xl border border-border bg-card p-400" aria-label="Evidence inspector">
             <h2 className="text-400 font-semibold">{edge ? `${edge.kind} link` : current?.label}</h2>
-            <p className="text-300 my-200">{edge?.description ?? current?.dataset}</p>
+            <p className="text-300 my-200">{edge?.description ?? (current && `${current.workspace ? `${current.workspace} / ` : ''}${current.dataset}`)}</p>
             {data.evidence.filter((entry) => evidenceIds.includes(entry.id)).map((entry) =>
               <details key={entry.id} className="border-t border-border py-300 text-300">
                 <summary className="cursor-pointer font-semibold">{entry.label}</summary>
