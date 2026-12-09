@@ -10,6 +10,8 @@ import sqlglot.expressions
 
 from . import VERSION
 from .dbt import catalog_schema, manifest_lineage, relation
+from .fabric import dbt_content, dbt_target
+from .logic import logic as transformation
 from .powerbi import dax_references, onelake_targets, parse_report, parse_tmdl
 from .spark import SparkFlow, parse_notebook
 from .pipeline import copies
@@ -42,13 +44,17 @@ class Graph:
         if evidence not in entry["evidence"]:
             entry["evidence"].append(evidence)
 
-    def edge(self, source: str, target: str, kind: str, evidence: str, description: str):
+    def edge(self, source: str, target: str, kind: str, evidence: str, description: str, logic: dict | None = None):
         id = f"{source}->{target}"
         entry = self.edges.get(id)
         if entry is None:
-            self.edges[id] = {"id": id, "source": source, "target": target, "kind": kind,
-                              "evidence": [evidence], "description": description}
+            entry = self.edges[id] = {"id": id, "source": source, "target": target, "kind": kind,
+                                      "evidence": [evidence], "description": description}
+            if logic:
+                entry["logic"] = [logic]
             return
+        if logic and logic not in entry.setdefault("logic", []):
+            entry["logic"].append(logic)
         if evidence not in entry["evidence"]:
             entry["evidence"].append(evidence)
         if kind == "extracted" or (kind == "derived" and entry["kind"] in {"identity", "table"}):
@@ -121,7 +127,7 @@ class Stores:
 
 
 def _emit(graph: Graph, links, mapping: dict[str, str], stores: Stores, evidence: list[str], prefix: str,
-          workspace: str):
+          workspace: str, dialect: str):
     """Add column links whose catalogs map to captured stores; derived targets (views) become nodes."""
     resolved = []
     for link in links:
@@ -143,8 +149,10 @@ def _emit(graph: Graph, links, mapping: dict[str, str], stores: Stores, evidence
             graph.gaps.append(f"{prefix}: {'.'.join(link.source)} -> {'.'.join(link.target)} "
                               "references a column missing from the captured metadata")
             continue
-        description = getattr(link, "statement", None) or getattr(link, "model", "").split(".")[-1]
-        graph.edge(source_id, target_id, "derived", evidence[0], f"{prefix} {description}: {link.transform}")
+        statement = getattr(link, "statement", None) or getattr(link, "model", "")
+        language = "pyspark" if statement == "PySpark" else "sql"
+        graph.edge(source_id, target_id, "derived", evidence[0], f"{prefix} {statement.split('.')[-1]}",
+                   transformation(language, link.transform, f"{prefix} {statement}", dialect))
         for extra in evidence[1:]:
             if extra not in graph.edges[f"{source_id}->{target_id}"]["evidence"]:
                 graph.edges[f"{source_id}->{target_id}"]["evidence"].append(extra)
@@ -221,11 +229,43 @@ def build(raw: Path) -> dict:
                                    evidence, f"OneLake shortcut {store['displayName']}.{ls}.{lt} -> "
                                    f"{stores.stores[target_store]['displayName']}.{rs}.{rt}")
 
+    for id, store in stores.stores.items():
+        root = raw / "definitions" / id
+        if store["type"] != "Warehouse" or not root.exists():
+            continue
+        views, procedures = [], []
+        for kind, path in scripts(root):
+            label = f"{store['displayName']} {path.parent.parent.name}.{path.stem}"
+            if kind == "Views":
+                views += [(label, batch) for batch in batches(path.read_text("utf-8-sig"))]
+            elif kind == "StoredProcedures":
+                procedures += [(label, batch) for batch in batches(path.read_text("utf-8-sig"))]
+            elif kind not in {"Tables", "Security"}:
+                graph.gaps.append(f"Warehouse {store['displayName']}: {kind} object {path.stem} is not parsed")
+        if not views and not procedures:
+            continue
+        schema, mapping = stores.catalogs(store["workspace"])
+        flow = Flow(schema, "tsql", store["displayName"].lower())
+        for label, sql in _view_order(views, store["displayName"].lower()) + procedures:
+            flow.run(sql, label)
+        links, gaps = flow.result()
+        evidence = f"warehouse-sql-{id}"
+        graph.add_evidence(evidence, f"Warehouse {store['displayName']} views and stored procedures",
+                           "Warehouse getDefinition (sqlproj)", [p for _, p in scripts(root)], store["capturedAt"],
+                           f"{len(views)} view and {len(procedures)} procedure batches parsed with sqlglot "
+                           f"{sqlglot.__version__} (tsql); temp tables collapsed. Dynamic SQL is not followed.")
+        graph.gaps += [f"Warehouse {store['displayName']}: {gap}" for gap in gaps]
+        _emit(graph, links, mapping, stores, [evidence], "T-SQL", ws_name(store["workspace"]), "tsql")
+        for link in links:
+            if mapping.get(link.target[0]) == id:
+                stores.columns[id].setdefault(link.target[1], {}).setdefault(link.target[2], {}) \
+                    .setdefault(link.target[3], "varchar")
+
     dbt_generated = []
     for job_dir in sorted((raw / "dbt").glob("*")):
         job = items.get(job_dir.name, {"displayName": job_dir.name, "workspaceId": ""})
-        content = json.loads((raw / "definitions" / job_dir.name / "dbt-content.json").read_text("utf-8"))
-        binding = content["profile"]["connectionSettings"]["properties"]["typeProperties"]
+        content, content_path = dbt_content(raw / "definitions" / job_dir.name)
+        binding = dbt_target(content)
         manifest = json.loads((job_dir / "manifest.json").read_text("utf-8"))
         dbt_generated.append(manifest["metadata"]["generated_at"])
         store_id = stores.resolve(binding["artifactId"])
@@ -243,8 +283,8 @@ def build(raw: Path) -> dict:
                            f"{sqlglot.__version__} ({dialect} dialect).")
         binding_evidence = f"dbt-binding-{job_dir.name}"
         graph.add_evidence(binding_evidence, f"dbt job {job['displayName']} target {store['type'].lower()}",
-                           "DataBuildToolJob getDefinition dbt-content.json",
-                           [raw / "definitions" / job_dir.name / "dbt-content.json"], captured,
+                           f"DataBuildToolJob getDefinition {content_path.name}",
+                           [content_path], captured,
                            f"Profile binds dbt to {store['type']} {store['displayName']} in workspace "
                            f"{ws_name(store['workspace'])} (schema {binding.get('schema', content['profile'].get('schema', '?'))}).")
         schema, mapping = stores.catalogs(store["workspace"])
@@ -255,35 +295,7 @@ def build(raw: Path) -> dict:
             graph.gaps.append(f"dbt relation {'.'.join(missing)} is not present in the captured column metadata")
         links, gaps = manifest_lineage(manifest, schema, dialect)
         graph.gaps += [f"dbt {gap}" for gap in gaps]
-        _emit(graph, links, mapping, stores, [evidence, binding_evidence], "dbt", ws_name(store["workspace"]))
-
-    for id, store in stores.stores.items():
-        root = raw / "definitions" / id
-        if store["type"] != "Warehouse" or not root.exists():
-            continue
-        views, procedures = [], []
-        for kind, path in scripts(root):
-            label = f"{store['displayName']} {path.parent.parent.name}.{path.stem}"
-            if kind == "Views":
-                views += [(label, batch) for batch in batches(path.read_text("utf-8-sig"))]
-            elif kind == "StoredProcedures":
-                procedures += [(label, batch) for batch in batches(path.read_text("utf-8-sig"))]
-            elif kind != "Tables":
-                graph.gaps.append(f"Warehouse {store['displayName']}: {kind} object {path.stem} is not parsed")
-        if not views and not procedures:
-            continue
-        schema, mapping = stores.catalogs(store["workspace"])
-        flow = Flow(schema, "tsql", store["displayName"].lower())
-        for label, sql in _view_order(views, store["displayName"].lower()) + procedures:
-            flow.run(sql, label)
-        links, gaps = flow.result()
-        evidence = f"warehouse-sql-{id}"
-        graph.add_evidence(evidence, f"Warehouse {store['displayName']} views and stored procedures",
-                           "Warehouse getDefinition (sqlproj)", [p for _, p in scripts(root)], store["capturedAt"],
-                           f"{len(views)} view and {len(procedures)} procedure batches parsed with sqlglot "
-                           f"{sqlglot.__version__} (tsql); temp tables collapsed. Dynamic SQL is not followed.")
-        graph.gaps += [f"Warehouse {store['displayName']}: {gap}" for gap in gaps]
-        _emit(graph, links, mapping, stores, [evidence], "T-SQL", ws_name(store["workspace"]))
+        _emit(graph, links, mapping, stores, [evidence, binding_evidence], "dbt", ws_name(store["workspace"]), dialect)
 
     for id, item in items.items():
         path = raw / "definitions" / id / "notebook-content.py"
@@ -327,7 +339,7 @@ def build(raw: Path) -> dict:
                            "DataFrame reads, transformations and writes parsed statically from the notebook source; "
                            "code is not executed and dynamic names become gaps.")
         graph.gaps += gaps
-        _emit(graph, links, mapping, stores, [evidence], "Spark", ws_name(item["workspaceId"]))
+        _emit(graph, links, mapping, stores, [evidence], "Spark", ws_name(item["workspaceId"]), "spark")
 
     for id, item in items.items():
         path = raw / "definitions" / id / "pipeline-content.json"
@@ -407,6 +419,7 @@ def build(raw: Path) -> dict:
         for table in model.tables.values():
             for measure, expression in table.measures.items():
                 node = _pbi_id(model_id, table.name, measure)
+                dax = transformation("dax", f"{measure} =\n{expression.strip()}", f"Measure {table.name}[{measure}]")
                 references, unresolved = dax_references(expression, model, table.name)
                 for ref in unresolved:
                     graph.gaps.append(f"{name}.{table.name}[{measure}]: unresolved DAX reference {ref}")
@@ -423,10 +436,10 @@ def build(raw: Path) -> dict:
                                 graph.edge(_sql_id(target, source.schema, source.entity, column), upstream,
                                            "table", evidence,
                                            f"Direct Lake table {source.schema}.{source.entity} (row count, not a column)")
-                        graph.edge(upstream, node, "table", evidence, f"DAX: {expression}")
+                        graph.edge(upstream, node, "table", evidence, f"DAX measure {measure}", dax)
                     else:
                         graph.edge(_pbi_id(model_id, ref.table, ref.name), node, "derived", evidence,
-                                   f"DAX: {expression}")
+                                   f"DAX measure {measure}", dax)
 
         for report in reports:
             report_root = raw / "definitions" / report["id"]
@@ -471,6 +484,7 @@ def build(raw: Path) -> dict:
         "dbtGeneratedAt": max(dbt_generated, default=""),
         "workspace": ", ".join(scope_names),
         "scope": scope,
+        "config": capture.get("config"),
         "workspaces": [{"id": id, "displayName": name} for id, name in sorted(workspaces.items(), key=lambda w: w[1] or "")],
         "extractorVersion": f"fabric-lineage {VERSION} + sqlglot {sqlglot.__version__}",
         "reports": len(reports),

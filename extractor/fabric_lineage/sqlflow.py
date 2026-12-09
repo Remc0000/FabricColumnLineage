@@ -11,6 +11,8 @@ from sqlglot import exp
 from sqlglot.lineage import lineage
 from sqlglot.optimizer.qualify import qualify
 
+from .logic import STEP_SEPARATOR, lineage_code
+
 Key = tuple[str, str, str]
 Column = tuple[str, str, str, str]
 
@@ -166,7 +168,7 @@ class Flow:
             table = self.key(leaf.source)
             self.reads.add(table)
             sources.append((*table, leaf.name.split(".")[-1].lower()))
-        return sources, root.expression.sql(self.dialect)
+        return sources, lineage_code(root, self.dialect)
 
     def flow(self, query: exp.Query, key: Key, columns: list[str] | None, label: str, kind: str,
              temp: bool = False, replace: bool = False):
@@ -193,7 +195,7 @@ class Flow:
                 self.gaps.append(f"{label}: {'.'.join(key)}.{name.lower()} has no upstream column "
                                  f"(literal or unresolved) in {kind}")
             for source in sources:
-                self.links.append(Link(source, (*key, name.lower()), transform, kind))
+                self.links.append(Link(source, (*key, name.lower()), transform, f"{kind} {'.'.join(key[1:])}"))
 
     def result(self) -> tuple[list[Link], list[str]]:
         """Links with temporary tables and views collapsed into their sources."""
@@ -212,7 +214,7 @@ class Flow:
             if not upstream:
                 self.gaps.append(f"temporary {'.'.join(link.source)} has no resolved upstream column")
             for up in upstream:
-                yield from expand(Link(up.source, link.target, f"{up.transform} -> {link.transform}",
+                yield from expand(Link(up.source, link.target, f"{up.transform}{STEP_SEPARATOR}{link.transform}",
                                        f"{up.statement} -> {link.statement}"), depth + 1)
 
         final = {link for original in self.links if original.target[:3] not in self.temps

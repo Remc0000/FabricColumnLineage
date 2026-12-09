@@ -2,40 +2,83 @@
 
 ## Scope
 
-One Fabric workspace. Read-only metadata extraction; no business rows are
-copied. No external metadata platform.
+Workspaces chosen in a scan configuration, plus every upstream/downstream workspace their lineage reaches
+when `crossWorkspace` is on. Read-only metadata extraction; no business rows are copied. No external
+metadata platform. Runs locally (CLI) or inside Fabric (notebook, `notebook.main`).
+
+## Scan configuration (`config.py`)
+
+`ScanConfig` is a JSON object; unknown keys are rejected.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `workspaces` | required | Workspaces that seed the scan |
+| `crossWorkspace` | `true` | Follow lineage into workspaces outside the seeds |
+| `direction` | `both` | `upstream`, `downstream` or `both` from the seeds |
+| `itemTypes`, `items` | all | Seed only these Fabric item types or item IDs |
+| `excludeItems`, `excludeWorkspaces` | none | Never crawl these |
+| `sources` | all on | `dbt`, `notebooks`, `pipelines`, `semanticModels`, `reports`; a disabled source becomes a gap per item |
+| `columns` | `delta` | Column metadata from Delta logs or the SQL endpoint |
+| `maxItems` | 300 | Crawl limit (1-5000) |
+| `replaceScope` | `true` | Remove earlier runs of the same scope after success |
+| `keepRuns` | 0 | Keep at most N runs per scope (0: no limit) |
+| `graph` | `false` | Refresh the optional Fabric Graph model |
+
+The configuration is stored in `capture.json`, the snapshot and `lineage_runs.config`.
 
 ## Extraction (`extractor/fabric_lineage`)
 
-1. `GET workspaces/{ws}/items` and `items/{id}/relations/{upstream,downstream}?beta=true` for every item.
-2. `getDefinition` for SemanticModel (TMDL), Report (`format=PBIR`) and DataBuildToolJob items.
-3. Latest dbt `manifest.json` under the dbt job's OneLake `Output` folder.
-4. Lakehouses: the dbt job's `artifactId` plus OneLake URLs in TMDL expressions.
-   Columns via `INFORMATION_SCHEMA.COLUMNS` on the lakehouse SQL endpoint.
-5. Raw captures go to `extractor/raw/` (ignored by git).
+1. Items and `relations/{upstream,downstream}` per workspace; the crawl follows relations, shortcuts,
+   dbt targets, pipeline connections and Direct Lake sources across workspaces within the configuration.
+2. `getDefinition` for SemanticModel (TMDL), Report (PBIR), DataBuildToolJob, Notebook, DataPipeline and
+   Warehouse (sqlproj: views, procedures, functions).
+3. Latest dbt `manifest.json` in the dbt job's OneLake `Output` folder (Lakehouse or Warehouse target).
+4. Columns of every Lakehouse and Warehouse reached.
 
 ## Graph (`graph.py`)
 
-- Node IDs: `sql:{lakehouse}:{schema}.{table}.{column}`, `pbi:{model}:{Table}[{Name}]`,
-  `pbi:{model}:{Table}` (all rows), `report:{id}`, `report:{id}:{page}`,
-  `report:{id}:{page}:{visual}`.
-- Edge kinds:
-  - `extracted`: declared in a Fabric definition (TMDL `sourceColumn`, PBIR field/visual/page/report).
-  - `derived`: sqlglot lineage over compiled dbt SQL, DAX references.
-  - `table`: table-level dependencies such as `COUNTROWS`.
-  - `identity`: reserved.
+- Node IDs: `sql:{store}:{schema}.{table}.{column}`, `pbi:{model}:{Table}[{Name}]`,
+  `pbi:{model}:{Table}` (all rows), `report:{id}`, `report:{id}:{page}`, `report:{id}:{page}:{visual}`.
+- Order: Copy activities, warehouse views/procedures, dbt, notebooks, semantic models, reports. View
+  columns are registered before dbt so dbt sources on views resolve.
+- Edge kinds: `extracted` (declared in a definition), `derived` (parsed SQL, PySpark, DAX, Copy mappings),
+  `table` (table-level such as `COUNTROWS`), `identity` (reserved).
 - Every node and edge references at least one evidence entry; the viewer rejects snapshots that do not.
-- Nodes without edges are pruned. `layer` is the longest path from a root; a cycle aborts the build.
-- `items` and `itemRelations` carry the item-level backbone: Relations API entries and the dbt-target
-  binding from the job definition. Relations must reference known items.
+
+### Transformation logic (`logic.py`)
+
+Derived edges carry `logic: [{language, statement, code, explanation[]}]`:
+
+- `sql`: every non-trivial expression on the sqlglot lineage path of the target column, upstream steps
+  first and separated by a blank line, so CTE and temporary-table steps stay visible
+  (`CONCAT(first_name, ' ', last_name) AS full_name` then `UPPER(full_name) AS name`).
+- `dax`: the full measure expression.
+- `pyspark`: the column expression from the DataFrame call.
+- `explanation` lists only the functions and operators found in the code (or "Renames the column" /
+  "Copies the column unchanged"); it never infers business intent.
+
+## Results and maintenance (`notebook.py`, `maintenance.py`, `tables.py`)
+
+`notebook.main(action, ...)` writes Delta tables to the lineage Lakehouse and logs every action in
+`lineage_activity`.
+
+| Action | Effect |
+| --- | --- |
+| `scan` | Extract and build; append to `lineage_*`; apply `replaceScope`/`keepRuns` |
+| `delete` | Delete given run IDs from every lineage table |
+| `prune` | Remove runs beyond `keep_runs` or older than `older_than_days`; the newest run per scope is always kept; `dry_run` previews |
+| `health` | Compare captured items with live workspaces: `ok`, `renamed`, `changed`, `missing`, `workspace_missing` -> `lineage_health` |
+| `cleanup` | Delete runs whose workspaces return HTTP 404 (403 is lost access and is kept); `dry_run` previews; then `health` |
+| `optimize` | Compact and vacuum the lineage tables |
 
 ## Known gaps (also in the snapshot)
 
 - SQL predicates (join, WHERE, GROUP BY) are not column lineage.
 - DAX: direct references only.
-- Relations API is item-level and silent for dbt/Airflow jobs.
+- Dynamic SQL, dynamic PySpark and parameterized pipeline tables become gaps.
 
 ## Viewer
 
-Public, read-only static app; loads `/lineage.json` only. The
-"Include attributed supplements" toggle hides non-`extracted` edges.
+Read-only static app; loads `/lineage.json`. The "Include attributed supplements" toggle hides
+non-`extracted` edges. The "Transformation logic" panel shows the logic of the selected link, or of
+all incoming links of the selected column.

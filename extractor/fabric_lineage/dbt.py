@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from sqlglot import exp, parse_one
 from sqlglot.lineage import lineage
 
+from .logic import lineage_code
+
 
 @dataclass(frozen=True)
 class ColumnLink:
@@ -48,7 +50,7 @@ def model_lineage(node: dict, schema: dict, dialect: str = "spark") -> tuple[lis
         except Exception as error:  # sqlglot raises several error types for unsupported SQL
             gaps.append(f"{target[1]}.{target[2]}.{column}: sqlglot could not resolve ({error})")
             continue
-        transform = root.expression.sql(dialect=dialect)
+        transform = lineage_code(root, dialect)
         leaves = [item for item in root.walk() if not item.downstream]
         found = False
         for leaf in leaves:

@@ -1,12 +1,21 @@
-"""Entry point for a Fabric notebook: crawl, build and write the lineage Delta tables; delete runs on request."""
+"""Entry point for a Fabric notebook: one ``main(action, ...)`` call per job run, driven by the management app.
+
+Actions: scan, delete, prune, health, cleanup, optimize. Every action is recorded in ``lineage_activity``.
+"""
 import json
 import tempfile
+import traceback
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
-from .fabric import STORAGE_SCOPE, TokenProvider, extract, notebook_tokens, spn_tokens
+from .config import ScanConfig
+from .fabric import STORAGE_SCOPE, Fabric, TokenProvider, extract, notebook_tokens, spn_tokens
 from .graph import build
-from .tables import delete_runs, write_delta
+from .maintenance import gone_workspaces, health as health_rows, prune_candidates, stale_runs
+from .tables import delete_runs, optimize as optimize_tables, read_rows, runs, write_delta, write_rows
+
+ACTIONS = ("scan", "delete", "prune", "health", "cleanup", "optimize")
 
 
 def _tokens(auth: dict | None) -> TokenProvider:
@@ -20,31 +29,125 @@ def _root(lineage_workspace_id: str, lineage_lakehouse_id: str) -> str:
     return f"abfss://{lineage_workspace_id}@onelake.dfs.fabric.microsoft.com/{lineage_lakehouse_id}/Tables"
 
 
-def run(workspace_ids: list[str] | str, lineage_lakehouse_id: str, lineage_workspace_id: str,
-        auth: dict | None = None, max_items: int = 300, replace_scope: bool = True,
-        tokens: TokenProvider | None = None) -> dict:
-    """Crawl the selected workspaces (following lineage into other workspaces) and append one run."""
-    tokens = tokens or _tokens(auth)
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _ids(values: list[str] | str | None) -> list[str]:
+    if not values:
+        return []
+    if isinstance(values, str):
+        values = json.loads(values) if values.strip().startswith("[") else values.split(",")
+    return [v.strip() for v in values if v and v.strip()]
+
+
+class Target:
+    def __init__(self, lineage_workspace_id: str, lineage_lakehouse_id: str, tokens: TokenProvider):
+        self.tokens = tokens
+        self.root = _root(lineage_workspace_id, lineage_lakehouse_id)
+
+    @property
+    def storage(self) -> dict:
+        return {"bearer_token": self.tokens(STORAGE_SCOPE), "use_fabric_endpoint": "true"}
+
+
+def scan(target: Target, config: ScanConfig) -> dict:
     run_id = str(uuid.uuid4())
     with tempfile.TemporaryDirectory(prefix="lineage-") as folder:
         raw = Path(folder)
-        extract(workspace_ids, raw, tokens=tokens, columns="delta", max_items=max_items)
+        extract(config.workspaces, raw, tokens=target.tokens, config=config)
         snapshot = build(raw)
-    storage = {"bearer_token": tokens(STORAGE_SCOPE), "use_fabric_endpoint": "true"}
-    counts = write_delta(snapshot, run_id, _root(lineage_workspace_id, lineage_lakehouse_id), storage, replace_scope)
-    summary = {"action": "scan", "runId": run_id, "extractedAt": snapshot["extractedAt"],
-               "scope": snapshot["scope"], "tables": counts}
-    print(json.dumps(summary), flush=True)
+    counts = write_delta(snapshot, run_id, target.root, target.storage, config.replaceScope)
+    pruned = []
+    if config.keepRuns:
+        pruned = prune_candidates(runs(target.root, target.storage), keep_runs=config.keepRuns)
+        delete_runs(pruned, target.root, target.storage)
+    return {"runId": run_id, "extractedAt": snapshot["extractedAt"], "scope": snapshot["scope"],
+            "nodes": len(snapshot["nodes"]), "edges": len(snapshot["edges"]), "gaps": len(snapshot["gaps"]),
+            "tables": counts, "pruned": pruned}
+
+
+def delete(target: Target, run_ids: list[str]) -> dict:
+    if not run_ids:
+        raise ValueError("Select at least one run to delete")
+    return {"runIds": run_ids, "tables": delete_runs(run_ids, target.root, target.storage)}
+
+
+def prune(target: Target, keep_runs: int, older_than_days: int, dry_run: bool) -> dict:
+    if keep_runs <= 0 and older_than_days <= 0:
+        raise ValueError("Set keepRuns or olderThanDays")
+    doomed = prune_candidates(runs(target.root, target.storage), keep_runs, older_than_days)
+    tables = {} if dry_run else delete_runs(doomed, target.root, target.storage)
+    return {"runIds": doomed, "dryRun": dry_run, "tables": tables}
+
+
+def health(target: Target) -> dict:
+    checked = _now()
+    rows = health_rows(Fabric(target.tokens), runs(target.root, target.storage),
+                       read_rows("lineage_items", target.root, target.storage), checked)
+    write_rows("lineage_health", rows, target.root, target.storage, mode="overwrite")
+    counts: dict[str, int] = {}
+    for row in rows:
+        counts[row["status"]] = counts.get(row["status"], 0) + 1
+    return {"checkedAt": checked, "items": len(rows), "status": counts}
+
+
+def cleanup(target: Target, dry_run: bool) -> dict:
+    """Remove runs whose scope workspaces were all deleted, then refresh the health findings."""
+    all_runs = runs(target.root, target.storage)
+    gone = gone_workspaces(Fabric(target.tokens), all_runs)
+    doomed = stale_runs(all_runs, gone)
+    tables = {} if dry_run else delete_runs(doomed, target.root, target.storage)
+    result = {"goneWorkspaces": sorted(gone), "runIds": doomed, "dryRun": dry_run, "tables": tables}
+    if not dry_run:
+        result["health"] = health(target)
+    return result
+
+
+def main(action: str, lineage_lakehouse_id: str, lineage_workspace_id: str, config: str | dict | None = None,
+         run_ids: list[str] | str | None = None, keep_runs: int = 0, older_than_days: int = 0,
+         dry_run: bool = False, vacuum_hours: int = 168, auth: dict | str | None = None,
+         tokens: TokenProvider | None = None) -> dict:
+    """Run one action and log it to ``lineage_activity``; errors are logged and re-raised so the job fails."""
+    if action not in ACTIONS:
+        raise ValueError(f"action must be one of {', '.join(ACTIONS)}")
+    if isinstance(auth, str):
+        auth = json.loads(auth) if auth.strip() else None
+    target = Target(lineage_workspace_id, lineage_lakehouse_id, tokens or _tokens(auth))
+    activity = {"id": str(uuid.uuid4()), "action": action, "started_at": _now()}
+    try:
+        if action == "scan":
+            if config is None:
+                raise ValueError("A scan needs a configuration")
+            result = scan(target, ScanConfig.parse(config))
+        elif action == "delete":
+            result = delete(target, _ids(run_ids))
+        elif action == "prune":
+            result = prune(target, int(keep_runs), int(older_than_days), bool(dry_run))
+        elif action == "health":
+            result = health(target)
+        elif action == "cleanup":
+            result = cleanup(target, bool(dry_run))
+        else:
+            result = {"tables": optimize_tables(target.root, target.storage, int(vacuum_hours))}
+        summary = {"action": action, "status": "succeeded", **result}
+    except Exception as error:
+        summary = {"action": action, "status": "failed", "error": str(error),
+                   "trace": traceback.format_exc(limit=5)}
+        raise
+    finally:
+        try:
+            write_rows("lineage_activity", [{**activity, "finished_at": _now(), "status": summary["status"],
+                                             "summary": json.dumps(summary, default=str)}],
+                       target.root, target.storage)
+        finally:
+            print(json.dumps(summary, default=str), flush=True)
     return summary
 
 
-def delete(run_ids: list[str] | str, lineage_lakehouse_id: str, lineage_workspace_id: str,
-           auth: dict | None = None, tokens: TokenProvider | None = None) -> dict:
-    """Remove the given runs from every lineage table."""
-    tokens = tokens or _tokens(auth)
-    ids = [r.strip() for r in ([run_ids] if isinstance(run_ids, str) else run_ids) if r.strip()]
-    storage = {"bearer_token": tokens(STORAGE_SCOPE), "use_fabric_endpoint": "true"}
-    summary = {"action": "delete", "runIds": ids,
-               "tables": delete_runs(ids, _root(lineage_workspace_id, lineage_lakehouse_id), storage)}
-    print(json.dumps(summary), flush=True)
-    return summary
+def run(workspace_ids: list[str] | str, lineage_lakehouse_id: str, lineage_workspace_id: str,
+        auth: dict | None = None, max_items: int = 300, replace_scope: bool = True,
+        tokens: TokenProvider | None = None) -> dict:
+    """Backwards-compatible scan of the given workspaces with default settings."""
+    config = {"workspaces": _ids(workspace_ids), "maxItems": max_items, "replaceScope": replace_scope}
+    return main("scan", lineage_lakehouse_id, lineage_workspace_id, config=config, auth=auth, tokens=tokens)

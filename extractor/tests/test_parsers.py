@@ -291,3 +291,52 @@ class CrossWorkspaceBuildTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LogicTests(unittest.TestCase):
+    def test_cte_steps_and_explanation_for_concatenated_name(self):
+        from fabric_lineage.sqlflow import Flow
+        from fabric_lineage.logic import explain_sql
+        flow = Flow({"wh": {"dbo": {"people": {"first_name": "varchar", "last_name": "varchar"}}}}, "tsql", "wh")
+        flow.run("""
+            CREATE VIEW dbo.v_people AS
+            WITH named AS (SELECT CONCAT(first_name, ' ', last_name) AS full_name FROM dbo.people)
+            SELECT UPPER(full_name) AS name FROM named
+        """, "view")
+        links = [l for l in flow.result()[0] if l.target[3] == "name"]
+        self.assertEqual({l.source[3] for l in links}, {"first_name", "last_name"})
+        code = links[0].transform
+        self.assertIn("CONCAT(", code)
+        self.assertLess(code.index("CONCAT("), code.index("UPPER("))
+        self.assertEqual(explain_sql(code, "tsql")[:2], ["Concatenates values into one string (CONCAT)",
+                                                         "Converts to upper case"])
+
+    def test_rename_and_dax_explanations(self):
+        from fabric_lineage.logic import explain_dax, explain_sql
+        self.assertEqual(explain_sql("customer_name AS name", "tsql"), ["Renames the column"])
+        from fabric_lineage.logic import explain_pyspark
+        self.assertEqual(explain_pyspark("F.concat_ws(' ', F.col('first'), F.col('last')).alias('name')"),
+                         ["Concatenates values with a separator (concat_ws)"])
+        self.assertEqual(explain_pyspark("F.col('amount').alias('net_amount')"), ["Renames the column"])
+        found = explain_dax("Avg = DIVIDE(SUM('Sales'[Amount]), [Orders]) // SUM in comment")
+        self.assertEqual(found, ["Divides safely, returning BLANK or an alternate result on division by zero (DIVIDE)",
+                                 "Adds up a column (SUM)"])
+
+
+class ConfigAndMaintenanceTests(unittest.TestCase):
+    def test_scan_config_rejects_unknown_keys_and_invalid_values(self):
+        from fabric_lineage.config import ScanConfig
+        with self.assertRaises(ValueError):
+            ScanConfig.parse({"workspaces": ["a"], "bogus": 1})
+        with self.assertRaises(ValueError):
+            ScanConfig.parse({"workspaces": ["a"], "direction": "sideways"}).validate()
+        config = ScanConfig.parse({"workspaces": ["a"], "sources": {"notebooks": False}})
+        self.assertIn("Notebook", config.disabled_types)
+
+    def test_prune_always_keeps_newest_run_per_scope(self):
+        from datetime import datetime, timezone
+        from fabric_lineage.maintenance import prune_candidates
+        runs = [{"run_id": f"r{i}", "scope": "s", "extracted_at": f"2024-01-0{i}T00:00:00+00:00"} for i in (1, 2, 3)]
+        now = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        self.assertEqual(sorted(prune_candidates(runs, 1, 0, now)), ["r1", "r2"])
+        self.assertEqual(sorted(prune_candidates(runs, 0, 30, now)), ["r1", "r2"])

@@ -35,6 +35,14 @@ our own SQL/DAX parsing. `table` = a table-level dependency (for example
 `COUNTROWS`) that fans in from every physical column. Every node and edge
 carries evidence IDs that point to the captured source file.
 
+Every parsed link also carries its **transformation logic**: the exact SQL
+(including intermediate CTE and temp-table steps), PySpark expression or DAX
+measure that computes the column, with a mechanical explanation of the
+functions used (for example `CONCAT(first_name, ' ', last_name)` →
+"Concatenates values into one string"). Select a column or link in the viewer
+to see it. Scan configuration and maintenance actions are described in
+[`specs/lineage.md`](specs/lineage.md).
+
 ## Use it on your own workspace
 
 Prerequisites: Python 3.11+, Azure CLI signed in (`az login`) with read access

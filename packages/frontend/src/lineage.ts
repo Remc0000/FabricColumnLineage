@@ -15,6 +15,14 @@ export interface LineageEdge {
   kind: 'extracted' | 'derived' | 'identity' | 'table';
   evidence: string[];
   description: string;
+  logic?: TransformationLogic[];
+}
+
+export interface TransformationLogic {
+  language: 'sql' | 'dax' | 'pyspark';
+  statement: string;
+  code: string;
+  explanation: string[];
 }
 
 export interface Evidence {
@@ -60,6 +68,18 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const strings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
+function parseLogic(value: unknown): TransformationLogic[] {
+  if (!Array.isArray(value)) throw new Error('Invalid transformation logic');
+  return value.map((entry): TransformationLogic => {
+    if (!isRecord(entry) || (entry.language !== 'sql' && entry.language !== 'dax' &&
+        entry.language !== 'pyspark') || typeof entry.statement !== 'string' ||
+        typeof entry.code !== 'string' || !strings(entry.explanation))
+      throw new Error('Invalid transformation logic');
+    return { language: entry.language, statement: entry.statement, code: entry.code,
+      explanation: entry.explanation };
+  });
+}
+
 export function parseSnapshot(value: unknown): LineageSnapshot {
   if (!isRecord(value) || (value.version !== 1 && value.version !== 2) ||
       typeof value.extractedAt !== 'string' || typeof value.dbtGeneratedAt !== 'string' ||
@@ -96,8 +116,9 @@ export function parseSnapshot(value: unknown): LineageSnapshot {
          edge.kind !== 'identity' && edge.kind !== 'table') ||
         typeof edge.description !== 'string' || !strings(edge.evidence))
       throw new Error('Invalid lineage edge');
+    const logic = edge.logic === undefined ? undefined : parseLogic(edge.logic);
     return { id: edge.id, source: edge.source, target: edge.target, kind: edge.kind,
-      evidence: edge.evidence, description: edge.description };
+      evidence: edge.evidence, description: edge.description, ...(logic ? { logic } : {}) };
   });
   if ([...nodes, ...edges].some((item) =>
     item.evidence.length === 0 || item.evidence.some((id) => !evidenceIds.has(id))))

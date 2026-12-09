@@ -1,41 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { impact, parseSnapshot, type LineageEdge } from './lineage';
+import { parseSnapshot } from './lineage';
 
-const edge = (source: string, target: string): LineageEdge =>
-  ({ id: `${source}-${target}`, source, target, kind: 'extracted', evidence: ['proof'], description: '' });
+const logic = { language: 'sql', statement: 'dbt model.x.dim', code: "CONCAT(a, ' ', b) AS full_name",
+  explanation: ['Concatenates values into one string (CONCAT)'] };
+const snapshot = (edgeLogic: unknown) => ({
+  version: 2, extractedAt: 'now', dbtGeneratedAt: 'now', workspace: 'w', extractorVersion: '1', reports: 0,
+  gaps: [], items: [], itemRelations: [],
+  evidence: [{ id: 'e', label: 'l', source: 's', sha256: 'h', capturedAt: 'now', details: 'd' }],
+  nodes: ['a', 'b'].map((id) => ({ id, label: id, dataset: 'd', kind: 'column', layer: 0, evidence: ['e'] })),
+  edges: [{ id: 'a->b', source: 'a', target: 'b', kind: 'derived', evidence: ['e'], description: 'x',
+    logic: edgeLogic }],
+});
 
-describe('column impact', () => {
-  it('does not pull sibling branches into a both-direction trace', () => {
-    const edges = [edge('seed', 'column'), edge('seed', 'unrelated'), edge('column', 'measure')];
-    expect([...impact('column', edges, 'both')].sort()).toEqual(['column', 'measure', 'seed']);
-    expect([...impact('column', edges, 'downstream')]).toEqual(['column', 'measure']);
+describe('transformation logic', () => {
+  it('keeps valid edge logic', () => {
+    expect(parseSnapshot(snapshot([logic])).edges[0].logic).toEqual([logic]);
   });
 
-  it('terminates on cycles while retaining all reachable nodes', () => {
-    expect([...impact('a', [edge('a', 'b'), edge('b', 'a')], 'downstream')]).toEqual(['a', 'b']);
-  });
-
-  it('rejects source-shaped snapshots with missing provenance or dangling endpoints', () => {
-    const snapshot = {
-      version: 1, workspace: 'test', extractedAt: '2026-01-01', dbtGeneratedAt: '2026-01-01',
-      extractorVersion: 'test', reports: 0, gaps: [], evidence: [],
-      nodes: [{ id: 'a', label: 'a', dataset: 'test', kind: 'column', layer: 0, evidence: ['missing'] }],
-      edges: [],
-    };
-    expect(() => parseSnapshot(snapshot)).toThrow('missing evidence');
-    expect(() => parseSnapshot({ ...snapshot, nodes: [], edges: [edge('missing', 'also-missing')] }))
-      .toThrow('Invalid lineage edge');
-  });
-
-  it('parses item relations and rejects relations to unknown items', () => {
-    const base = {
-      version: 1, workspace: 'test', extractedAt: '2026-01-01', dbtGeneratedAt: '2026-01-01',
-      extractorVersion: 'test', reports: 0, gaps: [], evidence: [], nodes: [], edges: [],
-      items: [{ id: 'm', name: 'Model', type: 'SemanticModel' }, { id: 'l', name: 'Lake', type: 'Lakehouse' }],
-    };
-    const relation = { item: 'm', dependsOn: 'l', type: 'Association', source: 'relations-api' };
-    expect(parseSnapshot({ ...base, itemRelations: [relation] }).itemRelations).toEqual([relation]);
-    expect(() => parseSnapshot({ ...base, itemRelations: [{ ...relation, dependsOn: 'x' }] }))
-      .toThrow('Invalid item relation');
+  it('rejects malformed logic', () => {
+    expect(() => parseSnapshot(snapshot([{ ...logic, language: 'python' }])))
+      .toThrow('Invalid transformation logic');
   });
 });

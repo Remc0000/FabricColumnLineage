@@ -7,7 +7,7 @@
 
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { ThemeContext } from './hooks/theme.context';
-import { impact, parseSnapshot, type LineageSnapshot } from './lineage';
+import { impact, parseSnapshot, type LineageEdge, type LineageSnapshot, type TransformationLogic } from './lineage';
 
 function Explorer({ data }: { data: LineageSnapshot }) {
   const theme = useContext(ThemeContext);
@@ -140,6 +140,7 @@ function Explorer({ data }: { data: LineageSnapshot }) {
                 <p className="text-200 text-muted-foreground">Captured {entry.capturedAt} / SHA-256 {entry.sha256}</p>
               </details>)}
           </section>
+          <TransformationPanel logic={edge ? edge.logic ?? [] : incomingLogic(selected, visibleEdges, data)} />
         </section>
       </div>
       <footer className="border-t border-border p-600 bg-card">
@@ -149,6 +150,38 @@ function Explorer({ data }: { data: LineageSnapshot }) {
         {data.itemRelations.length > 0 && <ItemRelations data={data} />}
       </footer>
     </main>
+  );
+}
+
+function incomingLogic(selected: string, edges: LineageEdge[], data: LineageSnapshot) {
+  const labels = new Map(data.nodes.map((node) => [node.id, node.label]));
+  const found = new Map<string, TransformationLogic & { from: string[] }>();
+  for (const edge of edges.filter((entry) => entry.target === selected)) {
+    for (const entry of edge.logic ?? []) {
+      const key = `${entry.statement}\n${entry.code}`;
+      const existing = found.get(key) ?? { ...entry, from: [] };
+      existing.from.push(labels.get(edge.source) ?? edge.source);
+      found.set(key, existing);
+    }
+  }
+  return [...found.values()];
+}
+
+function TransformationPanel({ logic }: { logic: (TransformationLogic & { from?: string[] })[] }) {
+  if (logic.length === 0) return null;
+  return (
+    <section className="mt-400 rounded-xl border border-border bg-card p-400" aria-label="Transformation logic">
+      <h2 className="text-400 font-semibold">Transformation logic</h2>
+      <p className="text-200 text-muted-foreground my-200">The exact code that computes this column, upstream steps first. The explanation lists the functions and operators found in the code; it does not infer intent.</p>
+      {logic.map((entry) =>
+        <article key={`${entry.statement}\n${entry.code}`} className="border-t border-border py-300">
+          <h3 className="text-300 font-semibold">{entry.statement} <span className="text-200 text-muted-foreground uppercase">{entry.language}</span></h3>
+          {entry.from && <p className="text-200 text-muted-foreground">From: {entry.from.join(', ')}</p>}
+          <pre className="my-200 overflow-x-auto rounded-lg bg-muted p-300 text-200"><code>{entry.code}</code></pre>
+          {entry.explanation.length > 0 && <ul className="list-disc pl-600 text-300 space-y-100">
+            {entry.explanation.map((line) => <li key={line}>{line}</li>)}</ul>}
+        </article>)}
+    </section>
   );
 }
 

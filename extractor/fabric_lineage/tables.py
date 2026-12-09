@@ -6,7 +6,7 @@ STRING, INT = "string", "int64"
 SCHEMAS: dict[str, dict[str, str]] = {
     "lineage_runs": {"run_id": STRING, "extracted_at": STRING, "dbt_generated_at": STRING, "workspace": STRING,
                      "scope": STRING, "workspaces": STRING, "extractor_version": STRING, "reports": INT,
-                     "nodes": INT, "edges": INT, "gaps": INT},
+                     "nodes": INT, "edges": INT, "gaps": INT, "config": STRING},
     "lineage_nodes": {"run_id": STRING, "id": STRING, "label": STRING, "dataset": STRING, "kind": STRING,
                       "workspace": STRING, "layer": INT, "evidence": STRING},
     "lineage_edges": {"run_id": STRING, "id": STRING, "source": STRING, "target": STRING, "kind": STRING,
@@ -35,7 +35,8 @@ def to_tables(snapshot: dict, run_id: str) -> dict[str, list[dict]]:
             "workspace": snapshot["workspace"], "scope": scope_key(snapshot),
             "workspaces": json.dumps(snapshot.get("workspaces", [])),
             "extractor_version": snapshot["extractorVersion"], "reports": snapshot["reports"],
-            "nodes": len(snapshot["nodes"]), "edges": len(snapshot["edges"]), "gaps": len(snapshot["gaps"])}],
+            "nodes": len(snapshot["nodes"]), "edges": len(snapshot["edges"]), "gaps": len(snapshot["gaps"]),
+            "config": json.dumps(snapshot["config"], sort_keys=True) if snapshot.get("config") else None}],
         "lineage_nodes": [{**{k: node.get(k, "") for k in ("id", "label", "dataset", "kind", "workspace", "layer")},
                            "evidence": text(node["evidence"])} for node in snapshot["nodes"]],
         "lineage_edges": [{**{k: edge[k] for k in ("id", "source", "target", "kind", "description")},
@@ -56,14 +57,36 @@ def _sql_string(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
 
-def runs(table_root: str, storage_options: dict) -> list[dict]:
+SUPPORT_SCHEMAS: dict[str, dict[str, str]] = {
+    "lineage_health": {"checked_at": STRING, "run_id": STRING, "item": STRING, "name": STRING, "type": STRING,
+                       "workspace": STRING, "status": STRING, "current_name": STRING, "detail": STRING},
+    "lineage_activity": {"id": STRING, "action": STRING, "started_at": STRING, "finished_at": STRING,
+                         "status": STRING, "summary": STRING},
+}
+
+
+def write_rows(name: str, rows: list[dict], table_root: str, storage_options: dict, mode: str = "append") -> int:
+    """Write rows to one of the support tables (health findings, activity log)."""
+    import pyarrow as pa
+    from deltalake import write_deltalake
+    schema = pa.schema([(column, getattr(pa, kind)()) for column, kind in SUPPORT_SCHEMAS[name].items()])
+    write_deltalake(f"{table_root.rstrip('/')}/{name}", pa.Table.from_pylist(rows, schema=schema), mode=mode,
+                    schema_mode="overwrite" if mode == "overwrite" else "merge", storage_options=storage_options)
+    return len(rows)
+
+
+def read_rows(name: str, table_root: str, storage_options: dict) -> list[dict]:
     from deltalake import DeltaTable
     from deltalake.exceptions import TableNotFoundError
     try:
-        return DeltaTable(f"{table_root.rstrip('/')}/lineage_runs", storage_options=storage_options) \
+        return DeltaTable(f"{table_root.rstrip('/')}/{name}", storage_options=storage_options) \
             .to_pyarrow_table().to_pylist()
     except TableNotFoundError:
         return []
+
+
+def runs(table_root: str, storage_options: dict) -> list[dict]:
+    return read_rows("lineage_runs", table_root, storage_options)
 
 
 def delete_runs(run_ids: list[str], table_root: str, storage_options: dict) -> dict[str, int]:
@@ -74,7 +97,7 @@ def delete_runs(run_ids: list[str], table_root: str, storage_options: dict) -> d
         return {}
     predicate = f"run_id IN ({', '.join(_sql_string(r) for r in run_ids)})"
     deleted = {}
-    for name in SCHEMAS:
+    for name in [*SCHEMAS, "lineage_health"]:
         try:
             table = DeltaTable(f"{table_root.rstrip('/')}/{name}", storage_options=storage_options)
         except TableNotFoundError:
@@ -83,6 +106,24 @@ def delete_runs(run_ids: list[str], table_root: str, storage_options: dict) -> d
             continue
         deleted[name] = table.delete(predicate).get("num_deleted_rows", 0)
     return deleted
+
+
+def optimize(table_root: str, storage_options: dict, vacuum_hours: int = 168) -> dict[str, dict]:
+    """Compact small files and vacuum files older than the retention window in every lineage table."""
+    from deltalake import DeltaTable
+    from deltalake.exceptions import TableNotFoundError
+    result = {}
+    for name in [*SCHEMAS, *SUPPORT_SCHEMAS]:
+        try:
+            table = DeltaTable(f"{table_root.rstrip('/')}/{name}", storage_options=storage_options)
+        except TableNotFoundError:
+            continue
+        compacted = table.optimize.compact()
+        removed = table.vacuum(retention_hours=vacuum_hours, dry_run=False,
+                               enforce_retention_duration=vacuum_hours >= 168)
+        result[name] = {"filesAdded": compacted.get("numFilesAdded", 0),
+                        "filesRemoved": compacted.get("numFilesRemoved", 0), "vacuumed": len(removed)}
+    return result
 
 
 def write_delta(snapshot: dict, run_id: str, table_root: str, storage_options: dict,

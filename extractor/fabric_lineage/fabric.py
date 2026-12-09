@@ -10,6 +10,7 @@ from typing import Callable
 
 import requests
 
+from .config import ScanConfig
 from .powerbi import SQL_DATABASE
 
 API = "https://api.fabric.microsoft.com/v1"
@@ -205,14 +206,29 @@ STORE_TYPES = {"Lakehouse", "Warehouse"}
 PRODUCER_TYPES = {"DataBuildToolJob", "Notebook", "DataPipeline"}
 
 
+DBT_PARTS = ("dbt-content.json", "dbtjob-content.json")
+
+
+def dbt_content(folder: Path) -> tuple[dict, Path] | None:
+    """The dbt job content part; it has been returned under both documented part names."""
+    for name in DBT_PARTS:
+        if (folder / name).exists():
+            return json.loads((folder / name).read_text("utf-8") or "{}"), folder / name
+    return None
+
+
+def dbt_target(content: dict) -> dict:
+    """Profile connection properties; Lakehouse jobs nest them under typeProperties, Warehouse jobs do not."""
+    props = content.get("profile", {}).get("connectionSettings", {}).get("properties", {}) or {}
+    return props.get("typeProperties") or props
+
+
 def bindings(item: dict, folder: Path) -> list[dict]:
     """Stores an item is bound to by its own definition: {workspaceId, id, relation}."""
     ws = item["workspaceId"]
     found = []
-    if item["type"] == "DataBuildToolJob" and (folder / "dbt-content.json").exists():
-        content = json.loads((folder / "dbt-content.json").read_text("utf-8") or "{}")
-        props = (content.get("profile", {}).get("connectionSettings", {}).get("properties", {})
-                 .get("typeProperties", {}))
+    if item["type"] == "DataBuildToolJob" and dbt_content(folder):
+        props = dbt_target(dbt_content(folder)[0])
         if props.get("artifactId"):
             found.append({"workspaceId": (props.get("workspaceId") or ws).lower(), "id": props["artifactId"].lower(),
                           "relation": "dbt target"})
@@ -250,8 +266,10 @@ def bindings(item: dict, folder: Path) -> list[dict]:
 class Crawl:
     """Follow item relations and definition bindings across workspaces from a scope of seed workspaces."""
 
-    def __init__(self, fabric: Fabric, raw: Path, max_items: int):
+    def __init__(self, fabric: Fabric, raw: Path, max_items: int, config: ScanConfig | None = None):
         self.fabric, self.raw, self.max_items = fabric, raw, max_items
+        self.config = config
+        self.scope: set[str] = set()
         self.items: dict[str, dict] = {}
         self.workspaces: dict[str, str] = {}
         self.listed: dict[str, list[dict]] = {}
@@ -284,9 +302,26 @@ class Crawl:
                     self.gaps.append(f"Items of workspace {self.workspaces[ws]} could not be listed ({_status(error)})")
         return self.listed[ws]
 
+    def allowed(self, item: dict, reason: str) -> bool:
+        """Apply the exclusions and the cross-workspace switch of the scan configuration."""
+        config, ws = self.config, item["workspaceId"].lower()
+        if config is None:
+            return True
+        name = f"{item['type']} {item.get('displayName', item['id'])}"
+        if item["id"].lower() in config.excludeItems or ws in config.excludeWorkspaces:
+            self.gaps.append(f"{name} ({reason}) is excluded by the scan configuration; lineage stops there")
+            return False
+        if not config.crossWorkspace and ws not in self.scope:
+            self.gaps.append(f"{name} ({reason}) lies in workspace {self.workspace(ws) or ws} outside the scan "
+                             f"scope; cross-workspace lineage is switched off")
+            return False
+        return True
+
     def add(self, item: dict, up: bool, down: bool, reason: str) -> bool:
         id = item["id"].lower()
         if id not in self.items:
+            if not self.allowed(item, reason):
+                return False
             if len(self.items) >= self.max_items:
                 self.gaps.append(f"Crawl limit of {self.max_items} items reached; {item.get('displayName', id)} "
                                  f"({reason}) and further items were not captured")
@@ -315,10 +350,22 @@ class Crawl:
         self.gaps.append(f"{reason}: item {id}{' in workspace ' + ws if ws else ''} is not accessible or not found")
         return None
 
+    def seeds(self, scope: list[str]) -> list[dict]:
+        config = self.config
+        found = [item for ws in scope for item in self.listing(ws)]
+        if config and config.items:
+            missing = set(config.items) - {item["id"] for item in found}
+            self.gaps += [f"Seed item {id} was not found in the scanned workspaces" for id in sorted(missing)]
+            found = [item for item in found if item["id"] in config.items]
+        if config and config.itemTypes:
+            found = [item for item in found if item["type"] in config.itemTypes]
+        return found
+
     def run(self, scope: list[str], definitions: set[str]) -> None:
-        for ws in scope:
-            for item in self.listing(ws):
-                self.add(item, True, True, "scope")
+        self.scope = set(scope)
+        direction = self.config.direction if self.config else "both"
+        for item in self.seeds(scope):
+            self.add(item, direction != "downstream", direction != "upstream", "scope")
         while True:
             changed = False
             for id in list(self.items):
@@ -448,8 +495,10 @@ def _status(error: Exception) -> str:
 
 
 def extract(workspaces: list[str] | str, raw: Path, tenant: str | None = None, tokens: TokenProvider | None = None,
-            columns: str = "sql", max_items: int = 300) -> None:
+            columns: str = "sql", max_items: int = 300, config: ScanConfig | None = None) -> None:
     """Crawl the selected workspaces plus everything up- and downstream, then capture metadata only."""
+    if config is not None:
+        workspaces, columns, max_items = config.workspaces, config.columns, config.maxItems
     if columns not in {"sql", "delta"}:
         raise ValueError("columns must be 'sql' or 'delta'")
     scope = [w.strip().lower() for w in ([workspaces] if isinstance(workspaces, str) else workspaces) if w.strip()]
@@ -460,9 +509,14 @@ def extract(workspaces: list[str] | str, raw: Path, tenant: str | None = None, t
     for stale in ("definitions", "relations", "stores", "dbt", "candidates", "sql"):
         shutil.rmtree(raw / stale, ignore_errors=True)
     captured = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    definitions = DEFINITION_TYPES | {"Warehouse", "Notebook", "DataPipeline"}
-    crawl = Crawl(fabric, raw, max_items)
+    disabled = config.disabled_types if config else set()
+    definitions = (DEFINITION_TYPES | {"Warehouse", "Notebook", "DataPipeline"}) - disabled
+    crawl = Crawl(fabric, raw, max_items, config)
     crawl.run(scope, definitions)
+    for item in crawl.items.values():
+        if item["type"] in disabled:
+            crawl.gaps.append(f"{item['type']} {item['displayName']}: parsing is switched off in the scan "
+                              f"configuration; only item-level relations are captured")
     items = sorted(crawl.items.values(), key=lambda item: (item["workspaceId"], item["type"], item["displayName"]))
     for item in items:
         print(f"{crawl.workspaces.get(item['workspaceId']) or item['workspaceId']:<24} "
@@ -517,6 +571,7 @@ def extract(workspaces: list[str] | str, raw: Path, tenant: str | None = None, t
 
     dump(raw / "capture.json", {
         "scope": [{"id": ws, "displayName": crawl.workspaces.get(ws)} for ws in scope],
+        "config": json.loads(config.to_json()) if config else None,
         "workspaces": {ws: name for ws, name in crawl.workspaces.items() if name},
         "capturedAt": captured})
     dump(raw / "items.json", items)
