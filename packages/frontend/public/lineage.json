@@ -1,0 +1,2034 @@
+{
+  "version": 1,
+  "extractedAt": "2026-12-09T14:01:41+00:00",
+  "dbtGeneratedAt": "2026-11-30T12:26:53.628610Z",
+  "workspace": "DBTTest",
+  "extractorVersion": "fabric-lineage 0.1.0 + sqlglot 30.36.0",
+  "reports": 2,
+  "nodes": [
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.customers.country",
+      "label": "country",
+      "dataset": "sales_lakehouse.seed.customers",
+      "kind": "lakehouse column (varchar)",
+      "layer": 0,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.customers.customer_id",
+      "label": "customer_id",
+      "dataset": "sales_lakehouse.seed.customers",
+      "kind": "lakehouse column (int)",
+      "layer": 0,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.customers.customer_name",
+      "label": "customer_name",
+      "dataset": "sales_lakehouse.seed.customers",
+      "kind": "lakehouse column (varchar)",
+      "layer": 0,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.customers.segment",
+      "label": "segment",
+      "dataset": "sales_lakehouse.seed.customers",
+      "kind": "lakehouse column (varchar)",
+      "layer": 0,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.orders.customer_id",
+      "label": "customer_id",
+      "dataset": "sales_lakehouse.seed.orders",
+      "kind": "lakehouse column (int)",
+      "layer": 0,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.orders.order_date",
+      "label": "order_date",
+      "dataset": "sales_lakehouse.seed.orders",
+      "kind": "lakehouse column (date)",
+      "layer": 0,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.orders.order_id",
+      "label": "order_id",
+      "dataset": "sales_lakehouse.seed.orders",
+      "kind": "lakehouse column (int)",
+      "layer": 0,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.orders.product_id",
+      "label": "product_id",
+      "dataset": "sales_lakehouse.seed.orders",
+      "kind": "lakehouse column (int)",
+      "layer": 0,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.orders.quantity",
+      "label": "quantity",
+      "dataset": "sales_lakehouse.seed.orders",
+      "kind": "lakehouse column (int)",
+      "layer": 0,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.products.category",
+      "label": "category",
+      "dataset": "sales_lakehouse.seed.products",
+      "kind": "lakehouse column (varchar)",
+      "layer": 0,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.products.product_id",
+      "label": "product_id",
+      "dataset": "sales_lakehouse.seed.products",
+      "kind": "lakehouse column (int)",
+      "layer": 0,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.products.product_name",
+      "label": "product_name",
+      "dataset": "sales_lakehouse.seed.products",
+      "kind": "lakehouse column (varchar)",
+      "layer": 0,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.products.unit_price",
+      "label": "unit_price",
+      "dataset": "sales_lakehouse.seed.products",
+      "kind": "lakehouse column (decimal)",
+      "layer": 0,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.country",
+      "label": "country",
+      "dataset": "sales_lakehouse.dbo.stg_customers",
+      "kind": "lakehouse column (varchar)",
+      "layer": 1,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.customer_id",
+      "label": "customer_id",
+      "dataset": "sales_lakehouse.dbo.stg_customers",
+      "kind": "lakehouse column (int)",
+      "layer": 1,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.customer_name",
+      "label": "customer_name",
+      "dataset": "sales_lakehouse.dbo.stg_customers",
+      "kind": "lakehouse column (varchar)",
+      "layer": 1,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.segment",
+      "label": "segment",
+      "dataset": "sales_lakehouse.dbo.stg_customers",
+      "kind": "lakehouse column (varchar)",
+      "layer": 1,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.customer_id",
+      "label": "customer_id",
+      "dataset": "sales_lakehouse.dbo.stg_orders",
+      "kind": "lakehouse column (int)",
+      "layer": 1,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.order_date",
+      "label": "order_date",
+      "dataset": "sales_lakehouse.dbo.stg_orders",
+      "kind": "lakehouse column (date)",
+      "layer": 1,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.order_id",
+      "label": "order_id",
+      "dataset": "sales_lakehouse.dbo.stg_orders",
+      "kind": "lakehouse column (int)",
+      "layer": 1,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.product_id",
+      "label": "product_id",
+      "dataset": "sales_lakehouse.dbo.stg_orders",
+      "kind": "lakehouse column (int)",
+      "layer": 1,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.quantity",
+      "label": "quantity",
+      "dataset": "sales_lakehouse.dbo.stg_orders",
+      "kind": "lakehouse column (int)",
+      "layer": 1,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.category",
+      "label": "category",
+      "dataset": "sales_lakehouse.dbo.stg_products",
+      "kind": "lakehouse column (varchar)",
+      "layer": 1,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.product_id",
+      "label": "product_id",
+      "dataset": "sales_lakehouse.dbo.stg_products",
+      "kind": "lakehouse column (int)",
+      "layer": 1,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.product_name",
+      "label": "product_name",
+      "dataset": "sales_lakehouse.dbo.stg_products",
+      "kind": "lakehouse column (varchar)",
+      "layer": 1,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.unit_price",
+      "label": "unit_price",
+      "dataset": "sales_lakehouse.dbo.stg_products",
+      "kind": "lakehouse column (decimal)",
+      "layer": 1,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.country",
+      "label": "country",
+      "dataset": "sales_lakehouse.dbo.dim_customer",
+      "kind": "lakehouse column (varchar)",
+      "layer": 2,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.customer_id",
+      "label": "customer_id",
+      "dataset": "sales_lakehouse.dbo.dim_customer",
+      "kind": "lakehouse column (int)",
+      "layer": 2,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.customer_name",
+      "label": "customer_name",
+      "dataset": "sales_lakehouse.dbo.dim_customer",
+      "kind": "lakehouse column (varchar)",
+      "layer": 2,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.segment",
+      "label": "segment",
+      "dataset": "sales_lakehouse.dbo.dim_customer",
+      "kind": "lakehouse column (varchar)",
+      "layer": 2,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.category",
+      "label": "category",
+      "dataset": "sales_lakehouse.dbo.dim_product",
+      "kind": "lakehouse column (varchar)",
+      "layer": 2,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.product_id",
+      "label": "product_id",
+      "dataset": "sales_lakehouse.dbo.dim_product",
+      "kind": "lakehouse column (int)",
+      "layer": 2,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.product_name",
+      "label": "product_name",
+      "dataset": "sales_lakehouse.dbo.dim_product",
+      "kind": "lakehouse column (varchar)",
+      "layer": 2,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.unit_price",
+      "label": "unit_price",
+      "dataset": "sales_lakehouse.dbo.dim_product",
+      "kind": "lakehouse column (decimal)",
+      "layer": 2,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.order_date",
+      "label": "order_date",
+      "dataset": "sales_lakehouse.dbo.fct_sales",
+      "kind": "lakehouse column (date)",
+      "layer": 2,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.order_id",
+      "label": "order_id",
+      "dataset": "sales_lakehouse.dbo.fct_sales",
+      "kind": "lakehouse column (int)",
+      "layer": 2,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.quantity",
+      "label": "quantity",
+      "dataset": "sales_lakehouse.dbo.fct_sales",
+      "kind": "lakehouse column (int)",
+      "layer": 2,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Country]",
+      "label": "Country",
+      "dataset": "Sales model / Customer",
+      "kind": "model column",
+      "layer": 3,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer]",
+      "label": "Customer",
+      "dataset": "Sales model / Customer",
+      "kind": "model column",
+      "layer": 3,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer ID]",
+      "label": "Customer ID",
+      "dataset": "Sales model / Customer",
+      "kind": "model column",
+      "layer": 3,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Segment]",
+      "label": "Segment",
+      "dataset": "Sales model / Customer",
+      "kind": "model column",
+      "layer": 3,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Category]",
+      "label": "Category",
+      "dataset": "Sales model / Product",
+      "kind": "model column",
+      "layer": 3,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Product]",
+      "label": "Product",
+      "dataset": "Sales model / Product",
+      "kind": "model column",
+      "layer": 3,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Product ID]",
+      "label": "Product ID",
+      "dataset": "Sales model / Product",
+      "kind": "model column",
+      "layer": 3,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Unit Price]",
+      "label": "Unit Price",
+      "dataset": "Sales model / Product",
+      "kind": "model column",
+      "layer": 3,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order ID]",
+      "label": "Order ID",
+      "dataset": "Sales model / Sales",
+      "kind": "model column",
+      "layer": 3,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Quantity]",
+      "label": "Quantity",
+      "dataset": "Sales model / Sales",
+      "kind": "model column",
+      "layer": 3,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.category",
+      "label": "category",
+      "dataset": "sales_lakehouse.dbo.fct_sales",
+      "kind": "lakehouse column (varchar)",
+      "layer": 3,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.country",
+      "label": "country",
+      "dataset": "sales_lakehouse.dbo.fct_sales",
+      "kind": "lakehouse column (varchar)",
+      "layer": 3,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.customer_id",
+      "label": "customer_id",
+      "dataset": "sales_lakehouse.dbo.fct_sales",
+      "kind": "lakehouse column (int)",
+      "layer": 3,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.customer_name",
+      "label": "customer_name",
+      "dataset": "sales_lakehouse.dbo.fct_sales",
+      "kind": "lakehouse column (varchar)",
+      "layer": 3,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.product_id",
+      "label": "product_id",
+      "dataset": "sales_lakehouse.dbo.fct_sales",
+      "kind": "lakehouse column (int)",
+      "layer": 3,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.product_name",
+      "label": "product_name",
+      "dataset": "sales_lakehouse.dbo.fct_sales",
+      "kind": "lakehouse column (varchar)",
+      "layer": 3,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.sales_amount",
+      "label": "sales_amount",
+      "dataset": "sales_lakehouse.dbo.fct_sales",
+      "kind": "lakehouse column (decimal)",
+      "layer": 3,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.segment",
+      "label": "segment",
+      "dataset": "sales_lakehouse.dbo.fct_sales",
+      "kind": "lakehouse column (varchar)",
+      "layer": 3,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.unit_price",
+      "label": "unit_price",
+      "dataset": "sales_lakehouse.dbo.fct_sales",
+      "kind": "lakehouse column (decimal)",
+      "layer": 3,
+      "evidence": [
+        "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f"
+      ]
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3ab2080ed14ee2fdda06",
+      "label": "Filter this page by Customer[Country]",
+      "dataset": "DBTTest Customer Analysis / Customer performance",
+      "kind": "slicer visual",
+      "layer": 4,
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ]
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:d9dfb6346356a1fda013",
+      "label": "Filter this page by Customer[Customer]",
+      "dataset": "DBTTest Customer Analysis / Customer performance",
+      "kind": "slicer visual",
+      "layer": 4,
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ]
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:2ec91d756d6c0ba6e981",
+      "label": "Filter this page by Customer[Country]",
+      "dataset": "DBTTest Sales Overview / Sales drivers",
+      "kind": "slicer visual",
+      "layer": 4,
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ]
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:5db7013b14f5d9d27e3d",
+      "label": "Filter this page by Product[Category]",
+      "dataset": "DBTTest Sales Overview / Sales drivers",
+      "kind": "slicer visual",
+      "layer": 4,
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Customer ID]",
+      "label": "Customer ID",
+      "dataset": "Sales model / Sales",
+      "kind": "model column",
+      "layer": 4,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Product ID]",
+      "label": "Product ID",
+      "dataset": "Sales model / Sales",
+      "kind": "model column",
+      "layer": 4,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "label": "Sales (all rows)",
+      "dataset": "Sales model / Sales",
+      "kind": "model table",
+      "layer": 4,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Sales Amount]",
+      "label": "Sales Amount",
+      "dataset": "Sales model / Sales",
+      "kind": "model column",
+      "layer": 4,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Unit Price]",
+      "label": "Unit Price",
+      "dataset": "Sales model / Sales",
+      "kind": "model column",
+      "layer": 4,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order Count]",
+      "label": "Order Count",
+      "dataset": "Sales model / Sales",
+      "kind": "DAX measure",
+      "layer": 5,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]",
+      "label": "Total Sales",
+      "dataset": "Sales model / Sales",
+      "kind": "DAX measure",
+      "layer": 5,
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ]
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:cfe28fb5a32d1824e83e",
+      "label": "How many workshop orders belong to the selected customers?",
+      "dataset": "DBTTest Customer Analysis / Customer performance",
+      "kind": "cardVisual visual",
+      "layer": 6,
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ]
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:9b5b97c1cbd4ce7452c0",
+      "label": "Order Count by Customer",
+      "dataset": "DBTTest Customer Analysis / Customer performance",
+      "kind": "barChart visual",
+      "layer": 6,
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ]
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:b688ae3a54062c876311",
+      "label": "Total Sales by Customer",
+      "dataset": "DBTTest Customer Analysis / Customer performance",
+      "kind": "barChart visual",
+      "layer": 6,
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ]
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:371269f028ff893db9ab",
+      "label": "What are sales for the selected customers?",
+      "dataset": "DBTTest Customer Analysis / Customer performance",
+      "kind": "cardVisual visual",
+      "layer": 6,
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ]
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3a6da9f35d9102ccd168",
+      "label": "Which named customers, countries and segments explain the exact sales and order values?",
+      "dataset": "DBTTest Customer Analysis / Customer performance",
+      "kind": "tableEx visual",
+      "layer": 6,
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ]
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:76c2add3ec5eb3e1a9cd",
+      "label": "How many workshop orders are in the current selection?",
+      "dataset": "DBTTest Sales Overview / Sales drivers",
+      "kind": "cardVisual visual",
+      "layer": 6,
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ]
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:241329bbf9ed57dd9360",
+      "label": "Total Sales by Category",
+      "dataset": "DBTTest Sales Overview / Sales drivers",
+      "kind": "barChart visual",
+      "layer": 6,
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ]
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:ce0ce75a5051a2a9fce0",
+      "label": "Total Sales by Customer",
+      "dataset": "DBTTest Sales Overview / Sales drivers",
+      "kind": "barChart visual",
+      "layer": 6,
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ]
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:48466849225c8b2a190c",
+      "label": "What are sales in the current selection?",
+      "dataset": "DBTTest Sales Overview / Sales drivers",
+      "kind": "cardVisual visual",
+      "layer": 6,
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ]
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:fde5dbcaa18057f3df97",
+      "label": "Which products and categories underpin the selected totals?",
+      "dataset": "DBTTest Sales Overview / Sales drivers",
+      "kind": "tableEx visual",
+      "layer": 6,
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ]
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "label": "Customer performance",
+      "dataset": "DBTTest Customer Analysis",
+      "kind": "report page",
+      "layer": 7,
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ]
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "label": "Sales drivers",
+      "dataset": "DBTTest Sales Overview",
+      "kind": "report page",
+      "layer": 7,
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ]
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77",
+      "label": "DBTTest Customer Analysis",
+      "dataset": "Power BI report",
+      "kind": "report",
+      "layer": 8,
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ]
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b",
+      "label": "DBTTest Sales Overview",
+      "dataset": "Power BI report",
+      "kind": "report",
+      "layer": 8,
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Country]->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:2ec91d756d6c0ba6e981",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Country]",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:2ec91d756d6c0ba6e981",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "PBIR Values field Customer[Country]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Country]->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3a6da9f35d9102ccd168",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Country]",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3a6da9f35d9102ccd168",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "PBIR Values field Customer[Country]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Country]->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3ab2080ed14ee2fdda06",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Country]",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3ab2080ed14ee2fdda06",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "PBIR Values field Customer[Country]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer]->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:ce0ce75a5051a2a9fce0",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer]",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:ce0ce75a5051a2a9fce0",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "PBIR Category field Customer[Customer]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer]->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3a6da9f35d9102ccd168",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer]",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3a6da9f35d9102ccd168",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "PBIR Values field Customer[Customer]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer]->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:9b5b97c1cbd4ce7452c0",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer]",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:9b5b97c1cbd4ce7452c0",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "PBIR Category field Customer[Customer]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer]->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:b688ae3a54062c876311",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer]",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:b688ae3a54062c876311",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "PBIR Category field Customer[Customer]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer]->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:d9dfb6346356a1fda013",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer]",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:d9dfb6346356a1fda013",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "PBIR Values field Customer[Customer]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Segment]->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3a6da9f35d9102ccd168",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Segment]",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3a6da9f35d9102ccd168",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "PBIR Values field Customer[Segment]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Category]->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:241329bbf9ed57dd9360",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Category]",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:241329bbf9ed57dd9360",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "PBIR Category field Product[Category]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Category]->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:5db7013b14f5d9d27e3d",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Category]",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:5db7013b14f5d9d27e3d",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "PBIR Values field Product[Category]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Category]->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:fde5dbcaa18057f3df97",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Category]",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:fde5dbcaa18057f3df97",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "PBIR Values field Product[Category]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Product]->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:fde5dbcaa18057f3df97",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Product]",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:fde5dbcaa18057f3df97",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "PBIR Values field Product[Product]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order Count]",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order Count]",
+      "kind": "table",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "DAX: COUNTROWS('Sales')"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order Count]->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:76c2add3ec5eb3e1a9cd",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order Count]",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:76c2add3ec5eb3e1a9cd",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "PBIR Data field Sales[Order Count]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order Count]->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:fde5dbcaa18057f3df97",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order Count]",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:fde5dbcaa18057f3df97",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "PBIR Values field Sales[Order Count]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order Count]->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3a6da9f35d9102ccd168",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order Count]",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3a6da9f35d9102ccd168",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "PBIR Values field Sales[Order Count]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order Count]->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:9b5b97c1cbd4ce7452c0",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order Count]",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:9b5b97c1cbd4ce7452c0",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "PBIR Y field Sales[Order Count] PBIR sort field Sales[Order Count]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order Count]->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:cfe28fb5a32d1824e83e",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order Count]",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:cfe28fb5a32d1824e83e",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "PBIR Data field Sales[Order Count]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Sales Amount]->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Sales Amount]",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]",
+      "kind": "derived",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "DAX: SUM('Sales'[Sales Amount])"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:241329bbf9ed57dd9360",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:241329bbf9ed57dd9360",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "PBIR Y field Sales[Total Sales] PBIR sort field Sales[Total Sales]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:48466849225c8b2a190c",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:48466849225c8b2a190c",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "PBIR Data field Sales[Total Sales]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:ce0ce75a5051a2a9fce0",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:ce0ce75a5051a2a9fce0",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "PBIR Y field Sales[Total Sales] PBIR sort field Sales[Total Sales]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:fde5dbcaa18057f3df97",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:fde5dbcaa18057f3df97",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "PBIR Values field Sales[Total Sales] PBIR sort field Sales[Total Sales]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:371269f028ff893db9ab",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:371269f028ff893db9ab",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "PBIR Data field Sales[Total Sales]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3a6da9f35d9102ccd168",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3a6da9f35d9102ccd168",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "PBIR Values field Sales[Total Sales] PBIR sort field Sales[Total Sales]"
+    },
+    {
+      "id": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:b688ae3a54062c876311",
+      "source": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Total Sales]",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:b688ae3a54062c876311",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "PBIR Y field Sales[Total Sales] PBIR sort field Sales[Total Sales]"
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046->report:21198453-6e69-45ce-88a8-b6790f77ce5b",
+      "source": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "Page in report definition"
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:241329bbf9ed57dd9360->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "source": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:241329bbf9ed57dd9360",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "Visual on page"
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:2ec91d756d6c0ba6e981->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "source": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:2ec91d756d6c0ba6e981",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "Visual on page"
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:48466849225c8b2a190c->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "source": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:48466849225c8b2a190c",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "Visual on page"
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:5db7013b14f5d9d27e3d->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "source": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:5db7013b14f5d9d27e3d",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "Visual on page"
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:76c2add3ec5eb3e1a9cd->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "source": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:76c2add3ec5eb3e1a9cd",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "Visual on page"
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:ce0ce75a5051a2a9fce0->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "source": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:ce0ce75a5051a2a9fce0",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "Visual on page"
+    },
+    {
+      "id": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:fde5dbcaa18057f3df97->report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "source": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046:fde5dbcaa18057f3df97",
+      "target": "report:21198453-6e69-45ce-88a8-b6790f77ce5b:197579f0a34b44d4b046",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b"
+      ],
+      "description": "Visual on page"
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8->report:2618334e-88ec-4fe5-a025-3f58910a5f77",
+      "source": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "Page in report definition"
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:371269f028ff893db9ab->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "source": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:371269f028ff893db9ab",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "Visual on page"
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3a6da9f35d9102ccd168->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "source": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3a6da9f35d9102ccd168",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "Visual on page"
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3ab2080ed14ee2fdda06->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "source": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:3ab2080ed14ee2fdda06",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "Visual on page"
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:9b5b97c1cbd4ce7452c0->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "source": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:9b5b97c1cbd4ce7452c0",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "Visual on page"
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:b688ae3a54062c876311->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "source": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:b688ae3a54062c876311",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "Visual on page"
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:cfe28fb5a32d1824e83e->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "source": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:cfe28fb5a32d1824e83e",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "Visual on page"
+    },
+    {
+      "id": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:d9dfb6346356a1fda013->report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "source": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8:d9dfb6346356a1fda013",
+      "target": "report:2618334e-88ec-4fe5-a025-3f58910a5f77:84826ee47eae436a95e8",
+      "kind": "extracted",
+      "evidence": [
+        "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77"
+      ],
+      "description": "Visual on page"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.country->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Country]",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.country",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Country]",
+      "kind": "extracted",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake sourceColumn dbo.dim_customer.country"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.country->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.country",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.country",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.country",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt fct_sales: c.country AS country"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.customer_id->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer ID]",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.customer_id",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer ID]",
+      "kind": "extracted",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake sourceColumn dbo.dim_customer.customer_id"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.customer_id->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.customer_id",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.customer_id",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.customer_id",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt fct_sales: c.customer_id AS customer_id"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.customer_name->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer]",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.customer_name",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Customer]",
+      "kind": "extracted",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake sourceColumn dbo.dim_customer.customer_name"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.customer_name->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.customer_name",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.customer_name",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.customer_name",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt fct_sales: c.customer_name AS customer_name"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.segment->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Segment]",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.segment",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Customer[Segment]",
+      "kind": "extracted",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake sourceColumn dbo.dim_customer.segment"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.segment->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.segment",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.segment",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.segment",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt fct_sales: c.segment AS segment"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.category->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Category]",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.category",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Category]",
+      "kind": "extracted",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake sourceColumn dbo.dim_product.category"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.category->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.category",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.category",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.category",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt fct_sales: p.category AS category"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.product_id->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Product ID]",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.product_id",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Product ID]",
+      "kind": "extracted",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake sourceColumn dbo.dim_product.product_id"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.product_id->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.product_id",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.product_id",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.product_id",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt fct_sales: p.product_id AS product_id"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.product_name->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Product]",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.product_name",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Product]",
+      "kind": "extracted",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake sourceColumn dbo.dim_product.product_name"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.product_name->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.product_name",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.product_name",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.product_name",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt fct_sales: p.product_name AS product_name"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.unit_price->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Unit Price]",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.unit_price",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Product[Unit Price]",
+      "kind": "extracted",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake sourceColumn dbo.dim_product.unit_price"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.unit_price->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.sales_amount",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.unit_price",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.sales_amount",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt fct_sales: CAST(o.quantity * p.unit_price AS DECIMAL(18, 2)) AS sales_amount"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.unit_price->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.unit_price",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.unit_price",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.unit_price",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt fct_sales: p.unit_price AS unit_price"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.category->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.category",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "kind": "table",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake table dbo.fct_sales (row count, not a column)"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.country->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.country",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "kind": "table",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake table dbo.fct_sales (row count, not a column)"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.customer_id->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.customer_id",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "kind": "table",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake table dbo.fct_sales (row count, not a column)"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.customer_id->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Customer ID]",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.customer_id",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Customer ID]",
+      "kind": "extracted",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake sourceColumn dbo.fct_sales.customer_id"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.customer_name->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.customer_name",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "kind": "table",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake table dbo.fct_sales (row count, not a column)"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.order_date->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.order_date",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "kind": "table",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake table dbo.fct_sales (row count, not a column)"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.order_id->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.order_id",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "kind": "table",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake table dbo.fct_sales (row count, not a column)"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.order_id->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order ID]",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.order_id",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Order ID]",
+      "kind": "extracted",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake sourceColumn dbo.fct_sales.order_id"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.product_id->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.product_id",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "kind": "table",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake table dbo.fct_sales (row count, not a column)"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.product_id->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Product ID]",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.product_id",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Product ID]",
+      "kind": "extracted",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake sourceColumn dbo.fct_sales.product_id"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.product_name->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.product_name",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "kind": "table",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake table dbo.fct_sales (row count, not a column)"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.quantity->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.quantity",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "kind": "table",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake table dbo.fct_sales (row count, not a column)"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.quantity->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Quantity]",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.quantity",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Quantity]",
+      "kind": "extracted",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake sourceColumn dbo.fct_sales.quantity"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.sales_amount->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.sales_amount",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "kind": "table",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake table dbo.fct_sales (row count, not a column)"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.sales_amount->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Sales Amount]",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.sales_amount",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Sales Amount]",
+      "kind": "extracted",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake sourceColumn dbo.fct_sales.sales_amount"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.segment->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.segment",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "kind": "table",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake table dbo.fct_sales (row count, not a column)"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.unit_price->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.unit_price",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales",
+      "kind": "table",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake table dbo.fct_sales (row count, not a column)"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.unit_price->pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Unit Price]",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.unit_price",
+      "target": "pbi:eb8b2013-3232-455e-839c-20a33911ba01:Sales[Unit Price]",
+      "kind": "extracted",
+      "evidence": [
+        "tmdl-eb8b2013-3232-455e-839c-20a33911ba01"
+      ],
+      "description": "Direct Lake sourceColumn dbo.fct_sales.unit_price"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.country->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.country",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.country",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.country",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt dim_customer: stg_customers.country AS country"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.customer_id->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.customer_id",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.customer_id",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.customer_id",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt dim_customer: stg_customers.customer_id AS customer_id"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.customer_name->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.customer_name",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.customer_name",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.customer_name",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt dim_customer: stg_customers.customer_name AS customer_name"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.segment->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.segment",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.segment",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_customer.segment",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt dim_customer: stg_customers.segment AS segment"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.order_date->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.order_date",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.order_date",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.order_date",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt fct_sales: o.order_date AS order_date"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.order_id->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.order_id",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.order_id",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.order_id",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt fct_sales: o.order_id AS order_id"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.quantity->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.quantity",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.quantity",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.quantity",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt fct_sales: o.quantity AS quantity"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.quantity->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.sales_amount",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.quantity",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.fct_sales.sales_amount",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt fct_sales: CAST(o.quantity * p.unit_price AS DECIMAL(18, 2)) AS sales_amount"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.category->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.category",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.category",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.category",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt dim_product: stg_products.category AS category"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.product_id->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.product_id",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.product_id",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.product_id",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt dim_product: stg_products.product_id AS product_id"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.product_name->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.product_name",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.product_name",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.product_name",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt dim_product: stg_products.product_name AS product_name"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.unit_price->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.unit_price",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.unit_price",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.dim_product.unit_price",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt dim_product: stg_products.unit_price AS unit_price"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.customers.country->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.country",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.customers.country",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.country",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt stg_customers: TRIM(customers.country) AS country"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.customers.customer_id->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.customer_id",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.customers.customer_id",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.customer_id",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt stg_customers: customers.customer_id AS customer_id"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.customers.customer_name->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.customer_name",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.customers.customer_name",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.customer_name",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt stg_customers: TRIM(customers.customer_name) AS customer_name"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.customers.segment->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.segment",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.customers.segment",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_customers.segment",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt stg_customers: TRIM(customers.segment) AS segment"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.orders.customer_id->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.customer_id",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.orders.customer_id",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.customer_id",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt stg_orders: orders.customer_id AS customer_id"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.orders.order_date->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.order_date",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.orders.order_date",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.order_date",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt stg_orders: CAST(orders.order_date AS DATE) AS order_date"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.orders.order_id->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.order_id",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.orders.order_id",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.order_id",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt stg_orders: orders.order_id AS order_id"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.orders.product_id->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.product_id",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.orders.product_id",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.product_id",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt stg_orders: orders.product_id AS product_id"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.orders.quantity->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.quantity",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.orders.quantity",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_orders.quantity",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt stg_orders: orders.quantity AS quantity"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.products.category->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.category",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.products.category",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.category",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt stg_products: TRIM(products.category) AS category"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.products.product_id->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.product_id",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.products.product_id",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.product_id",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt stg_products: products.product_id AS product_id"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.products.product_name->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.product_name",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.products.product_name",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.product_name",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt stg_products: TRIM(products.product_name) AS product_name"
+    },
+    {
+      "id": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.products.unit_price->sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.unit_price",
+      "source": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:seed.products.unit_price",
+      "target": "sql:7d9a2119-8189-4c4d-9d89-397c9d75031f:dbo.stg_products.unit_price",
+      "kind": "derived",
+      "evidence": [
+        "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+        "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac"
+      ],
+      "description": "dbt stg_products: CAST(products.unit_price AS DECIMAL(10, 2)) AS unit_price"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "dbt-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+      "label": "dbt job sales_dbt_job: manifest + compiled SQL",
+      "source": "OneLake 6e8c5cbf-7991-414f-a1bf-f710a323d3ac/Output/2ff469d2-dc42-4c5e-8e6f-b8dc0889c15a/target/manifest.json",
+      "sha256": "f0f1e602a62d4efa83573a8b88dbd6fff843e49c6f089a9d2bd95efc28693aca",
+      "capturedAt": "2026-12-09T14:01:41+00:00",
+      "details": "dbt 1.11.8 manifest generated 2026-11-30T12:26:53.628610Z; column lineage parsed with sqlglot 30.36.0 (spark dialect)."
+    },
+    {
+      "id": "dbt-binding-6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+      "label": "dbt job sales_dbt_job target lakehouse",
+      "source": "DataBuildToolJob getDefinition dbt-content.json",
+      "sha256": "0cd00b91e597d867d563168618fbe58c888a827e055fbfd8228a848de05baa38",
+      "capturedAt": "2026-12-09T14:01:41+00:00",
+      "details": "Profile binds dbt to lakehouse 7d9a2119-8189-4c4d-9d89-397c9d75031f (schema dbo)."
+    },
+    {
+      "id": "fabric-items",
+      "label": "Fabric items and relations (beta)",
+      "source": "GET /v1/workspaces/b05f2032-2681-4d02-9043-74db3dbc7806/items and /items/{id}/relations/upstream|downstream",
+      "sha256": "3753dfbb30db8b15ac99619de2d1ac11631d0c9457ab799431ae49776bc25e9c",
+      "capturedAt": "2026-12-09T14:01:41+00:00",
+      "details": "Item-level dependencies from the Fabric REST API; it has no column detail."
+    },
+    {
+      "id": "pbir-21198453-6e69-45ce-88a8-b6790f77ce5b",
+      "label": "Report DBTTest Sales Overview (PBIR)",
+      "source": "Report getDefinition?format=PBIR",
+      "sha256": "695359804cf9c6bfe0d1332a932386073b942c22de7684ffbb8f78adf97ef785",
+      "capturedAt": "2026-12-09T14:01:41+00:00",
+      "details": "Visual field projections, filters and sorts bound to the semantic model."
+    },
+    {
+      "id": "pbir-2618334e-88ec-4fe5-a025-3f58910a5f77",
+      "label": "Report DBTTest Customer Analysis (PBIR)",
+      "source": "Report getDefinition?format=PBIR",
+      "sha256": "6e1c9e01c46836ddb41f258b5f390e0840cdb83629a41e32b1a769425806940c",
+      "capturedAt": "2026-12-09T14:01:41+00:00",
+      "details": "Visual field projections, filters and sorts bound to the semantic model."
+    },
+    {
+      "id": "sql-7d9a2119-8189-4c4d-9d89-397c9d75031f",
+      "label": "sales_lakehouse SQL analytics endpoint columns",
+      "source": "INFORMATION_SCHEMA.COLUMNS (metadata only)",
+      "sha256": "593b6e238fc7406343933ce85322969c2fd0a596b0fedb5e8472276f483e1ddd",
+      "capturedAt": "2026-12-09T14:01:41+00:00",
+      "details": "46 physical columns; no business rows are read."
+    },
+    {
+      "id": "tmdl-eb8b2013-3232-455e-839c-20a33911ba01",
+      "label": "Semantic model Sales (TMDL)",
+      "source": "SemanticModel getDefinition",
+      "sha256": "b5e9d94fc4d4dbc34b410b7c9e5039d6ba533ddf86455a803e82df9f3f8f6e54",
+      "capturedAt": "2026-12-09T14:01:41+00:00",
+      "details": "Direct Lake entity partitions, sourceColumn mappings and DAX measures."
+    }
+  ],
+  "gaps": [
+    "SQL join, WHERE and GROUP BY predicates influence rows but are not column lineage; they are not drawn.",
+    "DAX parsing resolves direct Table[Column], [Measure] and table-function references only; it does not evaluate calculation groups, USERELATIONSHIP or dynamic expressions.",
+    "The Fabric relations API (beta) is item-level only and reports no relations for DataBuildToolJob or ApacheAirflowJob items; the dbt-to-lakehouse binding comes from the job definition."
+  ],
+  "items": [
+    {
+      "id": "118ea8f5-3e0b-438c-b6d9-71b588d64db7",
+      "name": "sales_dbt_airflow",
+      "type": "ApacheAirflowJob"
+    },
+    {
+      "id": "7386a5e2-76c7-496d-9fb8-b93796dd3e95",
+      "name": "fabric-column-lineage",
+      "type": "AppBackend"
+    },
+    {
+      "id": "6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+      "name": "sales_dbt_job",
+      "type": "DataBuildToolJob"
+    },
+    {
+      "id": "7d9a2119-8189-4c4d-9d89-397c9d75031f",
+      "name": "sales_lakehouse",
+      "type": "Lakehouse"
+    },
+    {
+      "id": "4ed3731e-5a5f-4ec3-adff-b937d5c9dab7",
+      "name": "load_sales_lakehouse",
+      "type": "Notebook"
+    },
+    {
+      "id": "2618334e-88ec-4fe5-a025-3f58910a5f77",
+      "name": "DBTTest Customer Analysis",
+      "type": "Report"
+    },
+    {
+      "id": "21198453-6e69-45ce-88a8-b6790f77ce5b",
+      "name": "DBTTest Sales Overview",
+      "type": "Report"
+    },
+    {
+      "id": "d12404e7-d482-4df3-b03a-cdd831faaf8c",
+      "name": "sales_lakehouse",
+      "type": "SQLEndpoint"
+    },
+    {
+      "id": "eb8b2013-3232-455e-839c-20a33911ba01",
+      "name": "Sales",
+      "type": "SemanticModel"
+    }
+  ],
+  "itemRelations": [
+    {
+      "item": "21198453-6e69-45ce-88a8-b6790f77ce5b",
+      "dependsOn": "eb8b2013-3232-455e-839c-20a33911ba01",
+      "type": "Association",
+      "source": "Fabric relations API (beta)"
+    },
+    {
+      "item": "2618334e-88ec-4fe5-a025-3f58910a5f77",
+      "dependsOn": "eb8b2013-3232-455e-839c-20a33911ba01",
+      "type": "Association",
+      "source": "Fabric relations API (beta)"
+    },
+    {
+      "item": "4ed3731e-5a5f-4ec3-adff-b937d5c9dab7",
+      "dependsOn": "7d9a2119-8189-4c4d-9d89-397c9d75031f",
+      "type": "Datasource",
+      "source": "Fabric relations API (beta)"
+    },
+    {
+      "item": "6e8c5cbf-7991-414f-a1bf-f710a323d3ac",
+      "dependsOn": "7d9a2119-8189-4c4d-9d89-397c9d75031f",
+      "type": "dbt target",
+      "source": "dbt job definition"
+    },
+    {
+      "item": "d12404e7-d482-4df3-b03a-cdd831faaf8c",
+      "dependsOn": "7d9a2119-8189-4c4d-9d89-397c9d75031f",
+      "type": "CascadeDelete",
+      "source": "Fabric relations API (beta)"
+    },
+    {
+      "item": "eb8b2013-3232-455e-839c-20a33911ba01",
+      "dependsOn": "7d9a2119-8189-4c4d-9d89-397c9d75031f",
+      "type": "Association",
+      "source": "Fabric relations API (beta)"
+    }
+  ]
+}

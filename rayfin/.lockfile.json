@@ -1,0 +1,62 @@
+{
+  "cliVersion": "2.1.0",
+  "items": {
+    "mcp:rayfin": {
+      "sha256": "57eaf1771e2104e6bc301cc98320df3a9eeed56094818bad44fc8492a389bda7",
+      "source": {
+        "id": "@microsoft/rayfin-cli",
+        "kind": "cli",
+        "versionOrSha": "2.1.0"
+      }
+    },
+    "skill:rayfin": {
+      "sha256": "ba7d3924ba9a8c34914dda0305015537a6cf0af7b38b6a447eee2c423bd2b88f",
+      "source": {
+        "id": "@microsoft/rayfin-cli",
+        "kind": "cli",
+        "versionOrSha": "2.1.0"
+      }
+    },
+    "skill:rayfin-auth-claims": {
+      "sha256": "4706c071b55e9ea82389ea8ad0dfd84d3a7e3da629ba1e9f6a79404a365809d9",
+      "source": {
+        "id": "@microsoft/rayfin-cli",
+        "kind": "cli",
+        "versionOrSha": "2.1.0"
+      }
+    },
+    "skill:rayfin-connectors": {
+      "sha256": "46360503ed2084678b7a489751fa6335dc212c8c0424f1d83674b1d759a43be6",
+      "source": {
+        "id": "@microsoft/rayfin-cli",
+        "kind": "cli",
+        "versionOrSha": "2.1.0"
+      }
+    },
+    "skill:rayfin-functions": {
+      "sha256": "05332e98796df3527ea644c4f24a9abdadf30baea5a98b1213420fe595b7a173",
+      "source": {
+        "id": "@microsoft/rayfin-cli",
+        "kind": "cli",
+        "versionOrSha": "2.1.0"
+      }
+    },
+    "skill:rayfin-schema-drift": {
+      "sha256": "7b2196fb6ef6de1bd7e1e9693ac71e8634590e94044381e0a64f0b4c00e36131",
+      "source": {
+        "id": "@microsoft/rayfin-cli",
+        "kind": "cli",
+        "versionOrSha": "2.1.0"
+      }
+    },
+    "skill:rayfin-storage": {
+      "sha256": "a6d7c3e1e22aa628484baa3649121debdab8643374550b70939afee382dcb98f",
+      "source": {
+        "id": "@microsoft/rayfin-cli",
+        "kind": "cli",
+        "versionOrSha": "2.1.0"
+      }
+    }
+  },
+  "version": 1
+}

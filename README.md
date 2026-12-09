@@ -1,0 +1,89 @@
+# Fabric Column Lineage
+
+Column-level lineage from **dbt** through a **Microsoft Fabric lakehouse** to
+**Power BI** semantic-model columns, DAX measures, report visuals, pages and
+reports. Everything is extracted from Fabric's own APIs and item definitions
+and parsed locally with [sqlglot](https://github.com/tobymao/sqlglot). No
+external metadata platform is needed.
+
+The bundled snapshot is extracted from a demo workspace with the dbt **Jaffle
+Shop**-style dummy data (customers, products, orders). It contains metadata
+only, no business rows.
+
+## Why not just the Fabric Relations API?
+
+`GET /v1/workspaces/{ws}/items/{id}/relations/upstream|downstream?beta=true`
+returns **item-level** dependencies only (`itemId`, `dependentOnItemId`,
+`relationType` such as `Association`, `Datasource`, `CascadeDelete`). It has no
+tables or columns, and in testing it reported no relations for
+`DataBuildToolJob` or `ApacheAirflowJob` items. This project uses it as the
+item-level backbone (shown under *Fabric item relations* in the viewer) and
+derives column lineage from definitions.
+
+## How column lineage is built
+
+| Hop | Source | Edge kind |
+| --- | --- | --- |
+| dbt job → lakehouse | `dbt-content.json` `artifactId` in the DataBuildToolJob definition | item relation |
+| dbt column → dbt column | latest `manifest.json` in the job's OneLake `Output` folder; compiled SQL parsed with `sqlglot.lineage` against the live SQL endpoint schema (`INFORMATION_SCHEMA.COLUMNS`) | `derived` |
+| lakehouse column → model column | TMDL Direct Lake partitions (`entityName`, `schemaName`) and column `sourceColumn`, with the OneLake URL from `expressions.tmdl` | `extracted` |
+| model column/measure → measure | DAX references `Table[Column]`, `[Measure]`, `COUNTROWS(Table)` | `derived` / `table` |
+| model field → visual → page → report | PBIR `visual.json` query roles, filters and sort definitions | `extracted` |
+
+`extracted` = declared in a Fabric item definition. `derived` = produced by
+our own SQL/DAX parsing. `table` = a table-level dependency (for example
+`COUNTROWS`) that fans in from every physical column. Every node and edge
+carries evidence IDs that point to the captured source file.
+
+## Use it on your own workspace
+
+Prerequisites: Python 3.11+, Azure CLI signed in (`az login`) with read access
+to the workspace, the SQL analytics endpoint and OneLake.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r extractor\requirements.txt
+cd extractor
+$env:FABRIC_TENANT_ID = '<tenant-id>'
+..\.venv\Scripts\python.exe -m fabric_lineage run --workspace <workspace-id>
+```
+
+`run` = `extract` (writes raw metadata to `extractor\raw\`, git-ignored) +
+`build` (writes `packages\frontend\public\lineage.json`). Only GET/read calls
+are made; definitions are fetched with `getDefinition`.
+
+## Viewer
+
+A React/Vite Fabric app (Rayfin) that loads the static `lineage.json` and shows
+an interactive upstream/downstream impact graph.
+
+```powershell
+npm install
+npm run typecheck; npm run build; npm run lint; npm test
+cd extractor; ..\.venv\Scripts\python.exe -m unittest discover -s tests
+npm run dev
+```
+
+The app is an intentionally **public, read-only** viewer of the static dummy
+snapshot (`assetAccess: public`, no sign-in gate). It calls no data, storage,
+functions or connector services. Deploy with the Rayfin CLI:
+
+```powershell
+npx rayfin up -n --workspace-id <workspace-id> --json   # preview
+npx rayfin up --workspace-id <workspace-id> --json
+```
+
+## Live demo
+
+Public, no sign-in: https://game-frost-f2d54e8a46-westus3.webapp.fabricapps.net
+
+## Limits
+
+- Granularity ends at the visual: field → visual → page → report.
+- SQL join/WHERE/GROUP BY predicates affect rows, not columns, and are not drawn.
+- DAX parsing covers direct references only; calculation groups,
+  `USERELATIONSHIP`, RLS and dynamic expressions are not evaluated.
+- Notebook internals and Airflow orchestration are not parsed.
+- Import-mode Power Query (M) sources are not resolved; only Direct Lake.
+
+See [specs/lineage.md](specs/lineage.md) for the snapshot contract.

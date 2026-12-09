@@ -1,0 +1,4 @@
+azure-identity==1.27.1
+mssql-python==1.19.0
+requests==2.34.2
+sqlglot==30.36.0
