@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fabric-lineage"
+version = "0.2.0"
+description = "Column-level lineage for Microsoft Fabric from dbt, lakehouse and Power BI metadata"
+requires-python = ">=3.10"
+dependencies = ["requests>=2.31", "sqlglot==30.36.0"]
+
+[project.optional-dependencies]
+cli = ["azure-identity>=1.17", "mssql-python>=1.0"]
+fabric = ["deltalake>=0.25", "pyarrow>=14"]
+
+[tool.setuptools]
+packages = ["fabric_lineage"]

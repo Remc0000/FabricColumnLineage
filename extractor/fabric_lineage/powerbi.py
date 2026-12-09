@@ -8,6 +8,7 @@ NAME = r"(?:'((?:[^']|'')+)'|([^\s=']+))"
 OBJECT = re.compile(rf"^(\t*)(table|column|measure|partition|expression)\s+{NAME}\s*(=\s*(.*))?$")
 PROPERTY = re.compile(r"^\t*(\w+)\s*:\s*(.*)$")
 ONELAKE = re.compile(r"onelake\.dfs\.fabric\.microsoft\.com/([0-9a-f-]{36})/([0-9a-f-]{36})", re.I)
+SQL_DATABASE = re.compile(r'Sql\.Database\(\s*"([^"]+)"\s*,\s*"([0-9a-f-]{36})"', re.I)
 DAX_COLUMN = re.compile(r"(?:'((?:[^']|'')+)'|([A-Za-z_][\w]*))?\s*\[([^\]]+)\]")
 DAX_STRING = re.compile(r'"(?:[^"]|"")*"')
 TABLE_FUNCTIONS = re.compile(
@@ -229,9 +230,13 @@ def parse_report(root: Path) -> Report:
 
 
 def onelake_targets(model: Model) -> dict[str, tuple[str, str]]:
+    """Expression name -> (workspace id or '', item id) for Direct Lake on OneLake and Direct Lake on SQL."""
     targets = {}
     for name, expression in model.expressions.items():
         match = ONELAKE.search(expression)
+        sql = SQL_DATABASE.search(expression)
         if match:
             targets[name] = (match.group(1).lower(), match.group(2).lower())
+        elif sql:
+            targets[name] = ("", sql.group(2).lower())
     return targets

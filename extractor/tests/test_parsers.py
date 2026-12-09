@@ -111,5 +111,103 @@ class PowerBiTests(unittest.TestCase):
                          {("Sales", "Total Sales", "Y"), ("Customer", "Segment", "filter")})
 
 
+class TableTests(unittest.TestCase):
+    def test_delta_types_use_sql_endpoint_names(self):
+        from fabric_lineage.fabric import sql_type
+        self.assertEqual([sql_type(t) for t in ("string", "integer", "long", "decimal(10,2)", "date", "timestamp")],
+                         ["varchar", "int", "bigint", "decimal", "date", "datetime2"])
+
+    def test_snapshot_flattens_to_lineage_tables(self):
+        from fabric_lineage.tables import SCHEMAS, to_tables
+        snapshot = {
+            "extractedAt": "2025-01-01T00:00:00+00:00", "dbtGeneratedAt": "", "workspace": "W",
+            "extractorVersion": "v", "reports": 1,
+            "nodes": [{"id": "a", "label": "A", "dataset": "d", "kind": "k", "layer": 0, "evidence": ["e1"]}],
+            "edges": [{"id": "a>b", "source": "a", "target": "b", "kind": "extracted", "description": "x",
+                       "evidence": ["e1", "e2"]}],
+            "evidence": [{"id": "e1", "label": "L", "source": "S", "sha256": {"f": "h"}, "capturedAt": "t",
+                          "details": "d"}],
+            "gaps": ["g1", "g2"], "items": [{"id": "i", "name": "N", "type": "Lakehouse"}],
+            "itemRelations": [{"item": "i", "dependsOn": "j", "type": "Default", "source": "api"}],
+        }
+        tables = to_tables(snapshot, "run")
+        self.assertEqual(set(tables), set(SCHEMAS))
+        for name, rows in tables.items():
+            for row in rows:
+                self.assertEqual(set(row), set(SCHEMAS[name]), name)
+        self.assertEqual(json.loads(tables["lineage_edges"][0]["evidence"]), ["e1", "e2"])
+        self.assertEqual(tables["lineage_gaps"][1], {"run_id": "run", "ordinal": 2, "text": "g2"})
+        self.assertEqual(tables["lineage_runs"][0]["nodes"], 1)
+        self.assertEqual(tables["lineage_item_relations"][0]["depends_on"], "j")
+
+
+PROCEDURE = """CREATE PROCEDURE dbo.load_t @d DATE AS
+BEGIN
+  SET NOCOUNT ON;
+  INSERT INTO dbo.t (a, b) SELECT s.x, s.y + 1 FROM dbo.s AS s WHERE s.z > @d;
+  SELECT x AS q INTO #tmp FROM dbo.s;
+  UPDATE t SET t.b = u.q FROM dbo.t AS t JOIN #tmp u ON t.a = u.q;
+  MERGE dbo.t AS tgt USING (SELECT x, z FROM dbo.s) AS src ON tgt.a = src.x
+  WHEN MATCHED THEN UPDATE SET tgt.b = src.z;
+END"""
+
+NOTEBOOK = """# Fabric notebook source
+
+# METADATA ********************
+
+# META {"dependencies": {"lakehouse": {"default_lakehouse": "abc", "default_lakehouse_name": "lh"}}}
+
+# CELL ********************
+
+from pyspark.sql import functions as F
+o = spark.read.table("seed.orders")
+df = o.withColumn("amount", F.col("qty") * F.col("price")).select("order_id", F.col("amount").alias("total"))
+df.write.mode("overwrite").saveAsTable("dbo.silver")
+df.groupBy("order_id").agg(F.sum("total").alias("sum_total")).write.save("Tables/dbo/gold")
+x = spark.read.format("csv").load(path_variable)
+
+# CELL ********************
+
+# MAGIC %%sql
+# MAGIC CREATE OR REPLACE TEMP VIEW v AS SELECT order_id FROM dbo.silver;
+# MAGIC INSERT INTO dbo.gold2 SELECT order_id AS id FROM v
+"""
+
+
+def _pairs(links):
+    return {(".".join(l.source[1:]), ".".join(l.target[1:])) for l in links}
+
+
+class StatementLineageTests(unittest.TestCase):
+    def test_procedure_resolves_temp_tables_update_and_merge(self):
+        from fabric_lineage.sqlflow import Flow
+        flow = Flow({"wh": {"dbo": {"s": {"x": "", "y": "", "z": ""}, "t": {"a": "", "b": ""}}}}, "tsql", "wh")
+        flow.run(PROCEDURE, "proc")
+        links, gaps = flow.result()
+        self.assertEqual(_pairs(links), {("dbo.s.x", "dbo.t.a"), ("dbo.s.y", "dbo.t.b"),
+                                         ("dbo.s.x", "dbo.t.b"), ("dbo.s.z", "dbo.t.b")})
+        self.assertFalse(any("tmp" in l.target[2] for l in links))
+        self.assertEqual(gaps, [])
+
+    def test_spark_notebook_tracks_dataframes_sql_cells_and_reports_dynamic_reads(self):
+        from fabric_lineage.spark import SparkFlow, parse_notebook
+        from fabric_lineage.sqlflow import Flow
+        notebook = parse_notebook(NOTEBOOK)
+        self.assertEqual(notebook.lakehouse["default_lakehouse"], "abc")
+        flow = Flow({"lh": {"seed": {"orders": {"order_id": "", "qty": "", "price": ""}},
+                            "dbo": {"gold2": {"id": ""}}}}, "spark", "lh")
+        tables = lambda p: ("lh", *p.split("/")[1:3]) if p.startswith("Tables/") else None
+        SparkFlow(flow, tables, "nb").run(notebook)
+        links, gaps = flow.result()
+        self.assertEqual(_pairs(links), {
+            ("seed.orders.order_id", "dbo.silver.order_id"), ("seed.orders.qty", "dbo.silver.total"),
+            ("seed.orders.price", "dbo.silver.total"),
+            ("seed.orders.order_id", "dbo.gold.order_id"),
+            ("seed.orders.qty", "dbo.gold.sum_total"), ("seed.orders.price", "dbo.gold.sum_total"),
+            ("dbo.silver.order_id", "dbo.gold2.id")})
+        self.assertTrue(any("dynamic" in gap for gap in gaps))
+        self.assertIn(("lh", "dbo", "silver"), flow.writes)
+
+
 if __name__ == "__main__":
     unittest.main()
