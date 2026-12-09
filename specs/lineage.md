@@ -67,7 +67,7 @@ Derived edges carry `logic: [{language, statement, code, explanation[]}]`:
 | `scan` | Extract and build; append to `lineage_*`; apply `replaceScope`/`keepRuns` |
 | `delete` | Delete given run IDs from every lineage table |
 | `prune` | Remove runs beyond `keep_runs` or older than `older_than_days`; the newest run per scope is always kept; `dry_run` previews |
-| `health` | Compare captured items with live workspaces: `ok`, `renamed`, `changed`, `missing`, `workspace_missing` -> `lineage_health` |
+| `health` | Compare captured items with live workspaces (item workspace names resolve to IDs via the identity's workspace list): `ok`, `renamed`, `changed`, `missing`, `workspace_missing` -> `lineage_health` |
 | `cleanup` | Delete runs whose workspaces return HTTP 404 (403 is lost access and is kept); `dry_run` previews; then `health` |
 | `optimize` | Compact and vacuum the lineage tables |
 
@@ -123,7 +123,10 @@ Visualisation (D3, `graph-layout.ts`, `LineageGraph.tsx`, `FlowView.tsx`):
   are required; the public viewer stays anonymous. Tabs: *Scan* (workspace role Scan / Never
   follow into, per-item Seed / Exclude, options, saved profiles, run), *Runs* (explore a run's
   stored snapshot, delete runs), *Maintenance* (health, cleanup and prune with preview, optimize;
-  destructive actions confirm first) and *Activity*. Jobs are polled until Fabric reports a
-  terminal state. Non-admins see the `admins.json` entry for their own ID.
+  destructive actions confirm first) and *Activity*. Jobs are polled (first after 2 s, then every
+  5 s) until Fabric reports a terminal state. While a job runs, a sticky banner shows its status
+  and elapsed time, the button that started it reads "Running…", its panel shows an inline
+  running note, and all other job buttons are disabled; on completion the panel reports the
+  outcome and its data refreshes. Non-admins see the `admins.json` entry for their own ID.
 - Power BI has no native column-lineage visual (the Fabric lineage view is item-level), so the
   visualisation lives in the app rather than in a report.

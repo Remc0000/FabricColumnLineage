@@ -61,16 +61,31 @@ def latest_runs(runs: list[dict]) -> list[dict]:
     return list(newest.values())
 
 
+def _workspace_ids(fabric: Fabric) -> dict[str, str]:
+    """Accessible workspaces by lower-cased display name and by id; captured items record the workspace name."""
+    ids, token = {}, None
+    while True:
+        page = fabric.get("/workspaces", **({"continuationToken": token} if token else {}))
+        for ws in page.get("value", []):
+            ids[ws["displayName"].lower()] = ws["id"].lower()
+            ids[ws["id"].lower()] = ws["id"].lower()
+        token = page.get("continuationToken")
+        if not token:
+            return ids
+
+
 def health(fabric: Fabric, runs: list[dict], items: list[dict], checked_at: str) -> list[dict]:
     """One finding per captured item of the newest run of every scope."""
     current = {r["run_id"] for r in latest_runs(runs)}
+    workspace_ids = _workspace_ids(fabric)
     listings: dict[str, dict[str, dict] | None] = {}
     rows = []
     for item in (i for i in items if i["run_id"] in current):
         ws = (item.get("workspace") or "").lower()
         if ws not in listings:
+            ws_id = workspace_ids.get(ws)
             try:
-                listings[ws] = {i["id"].lower(): i for i in fabric.items(ws)}
+                listings[ws] = {i["id"].lower(): i for i in fabric.items(ws_id)} if ws_id else None
             except RuntimeError:
                 listings[ws] = None
         status, name, detail = classify(item, listings[ws])

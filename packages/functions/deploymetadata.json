@@ -1,0 +1,711 @@
+{
+  "runtime": "TypeScript",
+  "functionsMetadata": [
+    {
+      "name": "whoami",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "whoami"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<Access>",
+        "fabricFunctionParameters": [
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\r\n  'whoami',\r\n  async (\r\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\r\n  ): Promise<Access> => access(ctx),\r\n  [],\r\n)",
+      "capabilities": []
+    },
+    {
+      "name": "listWorkspaces",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "listWorkspaces"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<Workspace[]>",
+        "fabricFunctionParameters": [
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\r\n  'listWorkspaces',\r\n  async (\r\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\r\n  ): Promise<Workspace[]> => {\r\n    await requireAdmin(ctx);\r\n    const rows = await fabricList<{ id: string; displayName: string; type: string }>(ctx, '/workspaces');\r\n    return rows\r\n      .map((w) => ({ id: w.id, name: w.displayName, type: w.type }))\r\n      .sort((a, b) => a.name.localeCompare(b.name));\r\n  },\r\n  [],\r\n)",
+      "capabilities": []
+    },
+    {
+      "name": "listItems",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "listItems"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<FabricItem[]>",
+        "fabricFunctionParameters": [
+          {
+            "name": "workspaceId",
+            "dataType": "string",
+            "hasDefaultValue": false
+          },
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\r\n  'listItems',\r\n  async (\r\n    workspaceId: string,\r\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\r\n  ): Promise<FabricItem[]> => {\r\n    await requireAdmin(ctx);\r\n    const rows = await fabricList<{ id: string; displayName: string; type: string }>(\r\n      ctx,\r\n      `/workspaces/${guid(workspaceId, 'Workspace')}/items`,\r\n    );\r\n    return rows\r\n      .map((i) => ({ id: i.id, name: i.displayName, type: i.type }))\r\n      .sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));\r\n  },\r\n  [],\r\n)",
+      "capabilities": []
+    },
+    {
+      "name": "getProfiles",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "getProfiles"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<ScanProfile[]>",
+        "fabricFunctionParameters": [
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\r\n  'getProfiles',\r\n  async (\r\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\r\n  ): Promise<ScanProfile[]> => {\r\n    await requireAdmin(ctx);\r\n    return profiles(ctx.Tokens.Storage);\r\n  },\r\n  [],\r\n)",
+      "capabilities": []
+    },
+    {
+      "name": "saveProfile",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "saveProfile"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<ScanProfile[]>",
+        "fabricFunctionParameters": [
+          {
+            "name": "name",
+            "dataType": "string",
+            "hasDefaultValue": false
+          },
+          {
+            "name": "config",
+            "dataType": "ScanConfig",
+            "hasDefaultValue": false
+          },
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\r\n  'saveProfile',\r\n  async (\r\n    name: string,\r\n    config: ScanConfig,\r\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\r\n  ): Promise<ScanProfile[]> => {\r\n    await requireAdmin(ctx);\r\n    const clean = name.trim().slice(0, 80);\r\n    if (!clean) throw new Error('Name the profile');\r\n    const profile: ScanProfile = { name: clean, config: checkConfig(config), updatedAt: new Date().toISOString() };\r\n    const next = [...(await profiles(ctx.Tokens.Storage)).filter((p) => p.name !== clean), profile].sort((a, b) =>\r\n      a.name.localeCompare(b.name),\r\n    );\r\n    await writeFile(ctx.Tokens.Storage, 'config/profiles.json', JSON.stringify({ profiles: next }, null, 2));\r\n    return next;\r\n  },\r\n  [],\r\n)",
+      "capabilities": []
+    },
+    {
+      "name": "deleteProfile",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "deleteProfile"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<ScanProfile[]>",
+        "fabricFunctionParameters": [
+          {
+            "name": "name",
+            "dataType": "string",
+            "hasDefaultValue": false
+          },
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\r\n  'deleteProfile',\r\n  async (\r\n    name: string,\r\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\r\n  ): Promise<ScanProfile[]> => {\r\n    await requireAdmin(ctx);\r\n    const next = (await profiles(ctx.Tokens.Storage)).filter((p) => p.name !== name);\r\n    await writeFile(ctx.Tokens.Storage, 'config/profiles.json', JSON.stringify({ profiles: next }, null, 2));\r\n    return next;\r\n  },\r\n  [],\r\n)",
+      "capabilities": []
+    },
+    {
+      "name": "startAction",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "startAction"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<Started>",
+        "fabricFunctionParameters": [
+          {
+            "name": "request",
+            "dataType": "ActionRequest",
+            "hasDefaultValue": false
+          },
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\r\n  'startAction',\r\n  async (\r\n    request: ActionRequest,\r\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\r\n  ): Promise<Started> => {\r\n    await requireAdmin(ctx);\r\n    const parameters: Record<string, { value: string | number | boolean; type: string }> = {\r\n      action: { value: request.action, type: 'string' },\r\n    };\r\n    switch (request.action) {\r\n      case 'scan':\r\n        if (!request.config) throw new Error('A scan needs a configuration');\r\n        parameters.config = { value: JSON.stringify(checkConfig(request.config)), type: 'string' };\r\n        break;\r\n      case 'delete':\r\n        if (!request.runIds.length) throw new Error('Select at least one run');\r\n        parameters.run_ids = { value: request.runIds.map((id) => guid(id, 'Run')).join(','), type: 'string' };\r\n        break;\r\n      case 'prune':\r\n        if (request.keepRuns <= 0 && request.olderThanDays <= 0) {\r\n          throw new Error('Set the runs to keep or a maximum age');\r\n        }\r\n        parameters.keep_runs = { value: Math.trunc(request.keepRuns), type: 'int' };\r\n        parameters.older_than_days = { value: Math.trunc(request.olderThanDays), type: 'int' };\r\n        parameters.dry_run = { value: request.dryRun, type: 'bool' };\r\n        break;\r\n      case 'cleanup':\r\n        parameters.dry_run = { value: request.dryRun, type: 'bool' };\r\n        break;\r\n      case 'optimize':\r\n        parameters.vacuum_hours = { value: Math.max(0, Math.trunc(request.vacuumHours)), type: 'int' };\r\n        break;\r\n      case 'health':\r\n        break;\r\n      default:\r\n        throw new Error('Unknown action');\r\n    }\r\n    const activityId = crypto.randomUUID();\r\n    parameters.activity_id = { value: activityId, type: 'string' };\r\n    const response = await call(\r\n      `${FABRIC}/workspaces/${LINEAGE_WORKSPACE}/items/${await notebookId(ctx)}/jobs/instances?jobType=RunNotebook`,\r\n      ctx.Tokens.Fabric,\r\n      {\r\n        method: 'POST',\r\n        headers: { 'Content-Type': 'application/json' },\r\n        body: JSON.stringify({ executionData: { parameters } }),\r\n      },\r\n    );\r\n    if (response.status !== 202) throw new Error(`Could not start the notebook job (${response.status})`);\r\n    const jobId = (response.headers.get('Location') ?? '').split('/').pop() ?? '';\r\n    if (!GUID.test(jobId)) throw new Error('The job was accepted without a job ID');\r\n    return { jobId, activityId };\r\n  },\r\n  [],\r\n)",
+      "capabilities": []
+    },
+    {
+      "name": "getJob",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "getJob"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<JobState>",
+        "fabricFunctionParameters": [
+          {
+            "name": "jobId",
+            "dataType": "string",
+            "hasDefaultValue": false
+          },
+          {
+            "name": "activityId",
+            "dataType": "string",
+            "hasDefaultValue": false
+          },
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\r\n  'getJob',\r\n  async (\r\n    jobId: string,\r\n    activityId: string,\r\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\r\n  ): Promise<JobState> => {\r\n    await requireAdmin(ctx);\r\n    const response = await call(\r\n      `${FABRIC}/workspaces/${LINEAGE_WORKSPACE}/items/${await notebookId(ctx)}/jobs/instances/${guid(jobId, 'Job')}`,\r\n      ctx.Tokens.Fabric,\r\n    );\r\n    if (!response.ok) throw new Error(`Job lookup failed (${response.status})`);\r\n    const job = (await response.json()) as {\r\n      status: string;\r\n      startTimeUtc?: string | null;\r\n      endTimeUtc?: string | null;\r\n      failureReason?: { message?: string } | null;\r\n    };\r\n    let failure = job.failureReason?.message ?? null;\r\n    if (job.status === 'Failed') {\r\n      const log = await readFile(ctx.Tokens.Storage, `logs/${guid(activityId, 'Activity')}.txt`);\r\n      if (log) failure = log.slice(-4000);\r\n    }\r\n    let summary: string | null = null;\r\n    if (job.status === 'Completed') {\r\n      const rows = await query<{ summary: string }>(\r\n        ctx,\r\n        `SELECT summary FROM dbo.lineage_activity WHERE id = '${guid(activityId, 'Activity')}'`,\r\n      );\r\n      summary = rows[0]?.summary ?? null;\r\n    }\r\n    return {\r\n      status: job.status,\r\n      startedAt: job.startTimeUtc ?? null,\r\n      endedAt: job.endTimeUtc ?? null,\r\n      failure,\r\n      summary,\r\n    };\r\n  },\r\n  [],\r\n)",
+      "capabilities": []
+    },
+    {
+      "name": "listRuns",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "listRuns"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<RunRow[]>",
+        "fabricFunctionParameters": [
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\r\n  'listRuns',\r\n  async (\r\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\r\n  ): Promise<RunRow[]> =>\r\n    query<RunRow>(\r\n      ctx,\r\n      `SELECT run_id AS runId, extracted_at AS extractedAt, workspace, scope,\r\n              workspaces, CAST(nodes AS int) AS nodes, CAST(edges AS int) AS edges, CAST(gaps AS int) AS gaps,\r\n              CAST(reports AS int) AS reports\r\n         FROM dbo.lineage_runs ORDER BY extracted_at DESC`,\r\n    ),\r\n  [],\r\n)",
+      "capabilities": []
+    },
+    {
+      "name": "getSnapshot",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "getSnapshot"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<string | null>",
+        "fabricFunctionParameters": [
+          {
+            "name": "runId",
+            "dataType": "string",
+            "hasDefaultValue": false
+          },
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\r\n  'getSnapshot',\r\n  async (\r\n    runId: string,\r\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\r\n  ): Promise<string | null> => readFile(ctx.Tokens.Storage, `snapshots/${guid(runId, 'Run')}.json`),\r\n  [],\r\n)",
+      "capabilities": []
+    },
+    {
+      "name": "listActivity",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "listActivity"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<ActivityRow[]>",
+        "fabricFunctionParameters": [
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\r\n  'listActivity',\r\n  async (\r\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\r\n  ): Promise<ActivityRow[]> => {\r\n    await requireAdmin(ctx);\r\n    return query<ActivityRow>(\r\n      ctx,\r\n      `SELECT TOP 50 id, action, started_at AS startedAt,\r\n              finished_at AS finishedAt, status, LEFT(summary, 4000) AS summary\r\n         FROM dbo.lineage_activity ORDER BY started_at DESC`,\r\n    );\r\n  },\r\n  [],\r\n)",
+      "capabilities": []
+    },
+    {
+      "name": "listHealth",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "listHealth"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<HealthRow[]>",
+        "fabricFunctionParameters": [
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\r\n  'listHealth',\r\n  async (\r\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\r\n  ): Promise<HealthRow[]> => {\r\n    await requireAdmin(ctx);\r\n    return query<HealthRow>(\r\n      ctx,\r\n      `SELECT TOP 500 checked_at AS checkedAt, run_id AS runId, item, name, type,\r\n              workspace, status, current_name AS currentName, detail\r\n         FROM dbo.lineage_health ORDER BY CASE WHEN status = 'ok' THEN 1 ELSE 0 END, name`,\r\n    );\r\n  },\r\n  [],\r\n)",
+      "capabilities": []
+    }
+  ],
+  "packageVersions": {
+    "@microsoft/fabric-user-data-functions": "2.1.0"
+  },
+  "workerCapabilities": [
+    "secrets-endpoint"
+  ]
+}

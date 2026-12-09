@@ -209,6 +209,16 @@ nav.lineage-tabs { display: flex; width: fit-content; margin-left: 24px; }
 .manage-panel { border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-card); padding: 20px; }
 .manage-job { border: 1px solid var(--color-primary); border-radius: 14px; background: var(--color-accent); padding: 16px 20px; }
 .manage-job[data-status='Failed'], .manage-job[data-status='Failed to start'] { border-color: var(--color-destructive); }
+.manage-job[data-running] { position: sticky; top: 8px; z-index: 5; box-shadow: 0 6px 24px color-mix(in oklab, var(--color-primary) 18%, transparent); }
+.manage-hint { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.manage-hint[data-running] { border-left: 3px solid var(--color-primary); padding-left: 10px; }
+.manage-spinner {
+  flex: none; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid color-mix(in oklab, var(--color-primary) 25%, transparent); border-top-color: var(--color-primary);
+  animation: manage-spin 0.8s linear infinite;
+}
+@keyframes manage-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .manage-spinner { animation-duration: 2.4s; } }
 .manage-pre {
   margin-top: 8px; max-height: 320px; overflow: auto; border-radius: 10px; background: var(--color-muted);
   padding: 10px 12px; font-size: 12px; white-space: pre-wrap; word-break: break-word;

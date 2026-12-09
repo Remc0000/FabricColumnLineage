@@ -340,3 +340,21 @@ class ConfigAndMaintenanceTests(unittest.TestCase):
         now = datetime(2025, 1, 1, tzinfo=timezone.utc)
         self.assertEqual(sorted(prune_candidates(runs, 1, 0, now)), ["r1", "r2"])
         self.assertEqual(sorted(prune_candidates(runs, 0, 30, now)), ["r1", "r2"])
+
+    def test_health_resolves_workspace_names_recorded_on_items(self):
+        from fabric_lineage.maintenance import health
+
+        class FakeFabric:
+            def get(self, path, **params):
+                return {"value": [{"id": "WS-1", "displayName": "DBTTest"}]}
+
+            def items(self, ws):
+                assert ws == "ws-1"
+                return [{"id": "A", "displayName": "model", "type": "SemanticModel"}]
+
+        runs = [{"run_id": "r", "scope": "s", "extracted_at": "2024-01-01T00:00:00+00:00"}]
+        items = [{"run_id": "r", "id": "a", "name": "model", "type": "SemanticModel", "workspace": "dbttest"},
+                 {"run_id": "r", "id": "b", "name": "gone", "type": "Report", "workspace": "dbttest"},
+                 {"run_id": "r", "id": "c", "name": "x", "type": "Report", "workspace": "elsewhere"}]
+        statuses = {row["item"]: row["status"] for row in health(FakeFabric(), runs, items, "now")}
+        self.assertEqual(statuses, {"a": "ok", "b": "missing", "c": "workspace_missing"})

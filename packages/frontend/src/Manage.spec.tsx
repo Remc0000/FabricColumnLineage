@@ -46,5 +46,7 @@ describe('management screen', () => {
     const { request } = api.startAction.invoke.mock.calls[0][0];
     expect(request).toMatchObject({ action: 'scan', config: { workspaces: ['ws-1'], crossWorkspace: true } });
     expect(run).toBeDisabled();
+    expect(run).toHaveTextContent('Running…');
+    expect(screen.getByText(/Scan is running in Fabric/)).toBeInTheDocument();
   });
 });

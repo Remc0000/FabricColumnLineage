@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getRayfinClient, type AppClient } from '@/lib/rayfin-client';
 import { parseSnapshot, type LineageSnapshot } from './lineage';
 
@@ -40,48 +40,88 @@ const toggle = (values: string[], value: string, on: boolean) =>
 async function fn() { return (await getRayfinClient()).functions; }
 
 /** Tracks one notebook job started by the app until Fabric reports a terminal state. */
+type JobState = { label: string; state: Job | null; error?: string; startedAt: number };
+
 function useJob(onDone: () => void) {
-  const [job, setJob] = useState<{ label: string; state: Job | null; error?: string }>();
+  const [job, setJob] = useState<JobState>();
+  const [now, setNow] = useState(() => Date.now());
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const start = useCallback(async (label: string, body: Request) => {
     clearTimeout(timer.current);
-    setJob({ label, state: null });
+    const startedAt = Date.now();
+    setJob({ label, state: null, startedAt });
     try {
       const started = await (await fn()).startAction.invoke({ request: body });
       const poll = async (attempt: number) => {
         try {
           const state = await (await fn()).getJob.invoke(started);
-          setJob({ label, state });
+          setJob({ label, state, startedAt });
           if (DONE.has(state.status)) { onDone(); return; }
         } catch (error) {
-          if (attempt >= 3) { setJob({ label, state: null, error: message(error) }); return; }
+          if (attempt >= 3) { setJob({ label, state: null, error: message(error), startedAt }); return; }
         }
-        timer.current = setTimeout(() => void poll(attempt + 1), 10_000);
+        timer.current = setTimeout(() => void poll(attempt + 1), 5_000);
       };
-      timer.current = setTimeout(() => void poll(0), 5_000);
+      timer.current = setTimeout(() => void poll(0), 2_000);
     } catch (error) {
-      setJob({ label, state: null, error: message(error) });
+      setJob({ label, state: null, error: message(error), startedAt });
     }
   }, [onDone]);
   const busy = !!job && !job.error && !DONE.has(job.state?.status ?? '');
-  return { job, start, busy };
+  useEffect(() => {
+    if (!busy) return;
+    const tick = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(tick);
+  }, [busy]);
+  const elapsed = job ? Math.max(0, Math.round((now - job.startedAt) / 1000)) : 0;
+  return { job, start, busy, elapsed };
 }
 
-function JobCard({ job }: { job: ReturnType<typeof useJob>['job'] }) {
+const JobContext = createContext<{ job?: JobState; busy: boolean; elapsed: number }>({ busy: false, elapsed: 0 });
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+/** Inline state of the job started from this panel: running with elapsed time, or finished. */
+function JobHint({ labels }: { labels: string[] }) {
+  const { job, busy, elapsed } = useContext(JobContext);
+  if (!job || !labels.includes(job.label)) return null;
+  if (job.error) return <p className="manage-hint text-300 text-destructive" role="alert">{job.label} could not start: {job.error}</p>;
+  if (busy) return (
+    <p className="manage-hint text-300" role="status" aria-live="polite" data-running="true">
+      <span className="manage-spinner" aria-hidden="true" />
+      {job.label} is running in Fabric ({job.state?.status ?? 'Starting'}, {clock(elapsed)}). Results appear here when it finishes.
+    </p>
+  );
+  const ok = job.state?.status === 'Completed';
+  return <p className={`manage-hint text-300 ${ok ? 'text-primary' : 'text-destructive'}`} role="status">
+    {job.label} {ok ? 'finished, results refreshed.' : `ended: ${job.state?.status}.`}
+  </p>;
+}
+
+/** Button label that switches to a running state while its own job is in progress. */
+function useRunningLabel(label: string, idle: string) {
+  const { job, busy } = useContext(JobContext);
+  return busy && job?.label === label ? 'Running…' : idle;
+}
+
+function JobCard() {
+  const { job, busy, elapsed } = useContext(JobContext);
   if (!job) return null;
   const status = job.error ? 'Failed to start' : job.state?.status ?? 'Starting';
   const summary = job.state?.summary;
   let pretty = summary;
   try { if (summary) pretty = JSON.stringify(JSON.parse(summary), null, 2); } catch { /* keep raw */ }
   return (
-    <section className="manage-job" role="status" aria-live="polite" data-status={status}>
+    <section className="manage-job" role="status" aria-live="polite" data-status={status} data-running={busy || undefined}>
       <p className="text-200 font-semibold tracking-widest text-primary">NOTEBOOK JOB</p>
-      <h3 className="text-400 font-semibold">{job.label}: {status}</h3>
-      {!DONE.has(status) && !job.error && <p className="text-300 text-muted-foreground">Running inside Fabric. Status refreshes every 10 seconds; a scan takes a few minutes.</p>}
+      <h3 className="text-400 font-semibold flex items-center gap-200">
+        {busy && <span className="manage-spinner" aria-hidden="true" />}
+        {job.label}: {status}{busy && ` · ${clock(elapsed)}`}
+      </h3>
+      {busy && <p className="text-300 text-muted-foreground">Running inside Fabric. Other jobs are disabled until it finishes; a scan takes a few minutes.</p>}
       {job.error && <p className="text-300 text-destructive">{job.error}</p>}
       {job.state?.failure && <pre className="manage-pre text-destructive">{job.state.failure}</pre>}
-      {pretty && <pre className="manage-pre">{pretty}</pre>}
+      {pretty && <details><summary className="text-200">Job summary</summary><pre className="manage-pre">{pretty}</pre></details>}
     </section>
   );
 }
@@ -98,6 +138,7 @@ function Panel({ title, intro, children }: { title: string; intro?: string; chil
 
 function ScanTab({ start, busy }: { start: (label: string, body: Request) => Promise<void>; busy: boolean }) {
   const [workspaces, setWorkspaces] = useState<Workspace[]>();
+  const scanLabel = useRunningLabel('Scan', 'Run scan now');
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [items, setItems] = useState<Record<string, Item[] | 'loading' | string>>({});
   const [config, setConfig] = useState<Config>(emptyConfig);
@@ -220,10 +261,11 @@ function ScanTab({ start, busy }: { start: (label: string, body: Request) => Pro
       <Panel title="Run" intro={valid ? `Scans ${config.workspaces.map((id) => names.get(id) ?? id).join(', ')}${config.items.length ? `, seeded by ${config.items.length} item(s)` : ''}.` : 'Select at least one workspace to scan.'}>
         <label className="manage-field">Profile name<input value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder="e.g. Sales domain" /></label>
         <div className="manage-actions">
-          <button className="manage-primary" disabled={!valid || busy} onClick={() => void start('Scan', request('scan', { config }))}>Run scan now</button>
+          <button className="manage-primary" disabled={!valid || busy} onClick={() => void start('Scan', request('scan', { config }))}>{scanLabel}</button>
           <button disabled={!valid || !name.trim()} onClick={() => void save()}>Save profile</button>
           {profiles.some((entry) => entry.name === name) && <button onClick={() => void remove()}>Delete profile</button>}
         </div>
+        <JobHint labels={['Scan']} />
         {saved && <p className="text-300 text-primary" role="status">{saved}</p>}
         {error && <p className="text-300 text-destructive" role="alert">{error}</p>}
       </Panel>
@@ -251,6 +293,7 @@ function RunsTab({ runs, onExplore, start, busy, error }: { runs?: Run[]; onExpl
   const [picked, setPicked] = useState<string[]>([]);
   const [opening, setOpening] = useState('');
   const [openError, setOpenError] = useState('');
+  const deleteLabel = useRunningLabel('Delete runs', 'Delete selected runs');
   const explore = async (runId: string) => {
     setOpening(runId); setOpenError('');
     try {
@@ -280,7 +323,8 @@ function RunsTab({ runs, onExplore, start, busy, error }: { runs?: Run[]; onExpl
           <td><button disabled={!!opening} onClick={() => void explore(run.runId)}>{opening === run.runId ? 'Opening…' : 'Explore'}</button></td>
         </tr>)}</tbody>
       </table></div>}
-      <div className="manage-actions"><button disabled={!picked.length || busy} onClick={remove}>Delete selected runs</button></div>
+      <div className="manage-actions"><button disabled={!picked.length || busy} onClick={remove}>{deleteLabel}</button></div>
+      <JobHint labels={['Delete runs']} />
     </Panel>
   );
 }
@@ -291,6 +335,14 @@ function MaintenanceTab({ start, busy, refresh }: { start: (label: string, body:
   const [keepRuns, setKeepRuns] = useState(3);
   const [olderThan, setOlderThan] = useState(0);
   const [vacuum, setVacuum] = useState(168);
+  const labels = {
+    health: useRunningLabel('Health check', 'Check now'),
+    cleanPreview: useRunningLabel('Clean-up preview', 'Preview'),
+    clean: useRunningLabel('Clean-up', 'Clean up'),
+    prunePreview: useRunningLabel('Prune preview', 'Preview'),
+    prune: useRunningLabel('Prune', 'Prune'),
+    optimize: useRunningLabel('Optimize', 'Optimize'),
+  };
   useEffect(() => {
     void (async () => {
       try { setHealth(await (await fn()).listHealth.invoke()); } catch (reason) { setError(message(reason)); }
@@ -304,7 +356,8 @@ function MaintenanceTab({ start, busy, refresh }: { start: (label: string, body:
   return (
     <div className="manage-grid">
       <Panel title="Health check" intro="Checks every item in stored lineage against Fabric: still there, renamed, or gone.">
-        <div className="manage-actions"><button className="manage-primary" disabled={busy} onClick={() => void start('Health check', request('health'))}>Check now</button></div>
+        <div className="manage-actions"><button className="manage-primary" disabled={busy} onClick={() => void start('Health check', request('health'))}>{labels.health}</button></div>
+        <JobHint labels={['Health check']} />
         {error && <p className="text-300 text-destructive" role="alert">{error}</p>}
         {health && !health.length && <p className="text-300">No health check has run yet.</p>}
         {health && health.length > 0 && <>
@@ -317,9 +370,10 @@ function MaintenanceTab({ start, busy, refresh }: { start: (label: string, body:
       </Panel>
       <Panel title="Clean up removed workspaces" intro="Removes runs whose scanned workspaces no longer exist, then refreshes the health check. Preview first.">
         <div className="manage-actions">
-          <button disabled={busy} onClick={() => void start('Clean-up preview', request('cleanup', { dryRun: true }))}>Preview</button>
-          <button disabled={busy} onClick={() => confirmRun('Clean-up', request('cleanup'))}>Clean up</button>
+          <button disabled={busy} onClick={() => void start('Clean-up preview', request('cleanup', { dryRun: true }))}>{labels.cleanPreview}</button>
+          <button disabled={busy} onClick={() => confirmRun('Clean-up', request('cleanup'))}>{labels.clean}</button>
         </div>
+        <JobHint labels={['Clean-up preview', 'Clean-up']} />
       </Panel>
       <Panel title="Retention" intro="Keep the newest runs per scope and/or drop runs older than a number of days.">
         <div className="manage-pair">
@@ -327,13 +381,15 @@ function MaintenanceTab({ start, busy, refresh }: { start: (label: string, body:
           <label className="manage-field">Older than (days)<input type="number" min={0} value={olderThan} onChange={(event) => setOlderThan(Number(event.target.value))} /></label>
         </div>
         <div className="manage-actions">
-          <button disabled={busy || (keepRuns <= 0 && olderThan <= 0)} onClick={() => void start('Prune preview', request('prune', { keepRuns, olderThanDays: olderThan, dryRun: true }))}>Preview</button>
-          <button disabled={busy || (keepRuns <= 0 && olderThan <= 0)} onClick={() => confirmRun('Prune', request('prune', { keepRuns, olderThanDays: olderThan }))}>Prune</button>
+          <button disabled={busy || (keepRuns <= 0 && olderThan <= 0)} onClick={() => void start('Prune preview', request('prune', { keepRuns, olderThanDays: olderThan, dryRun: true }))}>{labels.prunePreview}</button>
+          <button disabled={busy || (keepRuns <= 0 && olderThan <= 0)} onClick={() => confirmRun('Prune', request('prune', { keepRuns, olderThanDays: olderThan }))}>{labels.prune}</button>
         </div>
+        <JobHint labels={['Prune preview', 'Prune']} />
       </Panel>
       <Panel title="Optimize tables" intro="Compacts the lineage Delta tables and vacuums files older than the retention window.">
         <label className="manage-field">Vacuum retention (hours)<input type="number" min={168} value={vacuum} onChange={(event) => setVacuum(Number(event.target.value))} /></label>
-        <div className="manage-actions"><button disabled={busy} onClick={() => void start('Optimize', request('optimize', { vacuumHours: vacuum }))}>Optimize</button></div>
+        <div className="manage-actions"><button disabled={busy} onClick={() => void start('Optimize', request('optimize', { vacuumHours: vacuum }))}>{labels.optimize}</button></div>
+        <JobHint labels={['Optimize']} />
       </Panel>
     </div>
   );
@@ -372,7 +428,8 @@ export function Manage({ onExplore, onClose }: { onExplore: (data: LineageSnapsh
   const [runs, setRuns] = useState<Run[]>();
   const [runsError, setRunsError] = useState('');
   const done = useCallback(() => setRefresh((value) => value + 1), []);
-  const { job, start, busy } = useJob(done);
+  const { job, start, busy, elapsed } = useJob(done);
+  const jobContext = useMemo(() => ({ job, busy, elapsed }), [job, busy, elapsed]);
 
   useEffect(() => {
     void (async () => {
@@ -409,18 +466,18 @@ export function Manage({ onExplore, onClose }: { onExplore: (data: LineageSnapsh
         </div>
         <button className="rounded-lg border border-border px-400 py-200" onClick={onClose}>Back to lineage</button>
       </header>
-      {body ?? <>
+      {body ?? <JobContext.Provider value={jobContext}>
         <nav role="tablist" aria-label="Management" className="lineage-tabs mx-600 mt-400">
           {TABS.map((name) => <button key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name)}>{name}</button>)}
         </nav>
         <div className="p-600 pt-400 space-y-400">
-          <JobCard job={job} />
+          <JobCard />
           {tab === 'Scan' && <ScanTab start={start} busy={busy} />}
           {tab === 'Runs' && <RunsTab runs={runs} onExplore={onExplore} start={start} busy={busy} error={runsError} />}
           {tab === 'Maintenance' && <MaintenanceTab start={start} busy={busy} refresh={refresh} />}
           {tab === 'Activity' && <ActivityTab refresh={refresh} />}
         </div>
-      </>}
+      </JobContext.Provider>}
     </main>
   );
 }
