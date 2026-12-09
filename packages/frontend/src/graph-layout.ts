@@ -10,11 +10,12 @@ const MARGIN = 40;
 export interface PositionedNode { node: LineageNode; x: number; y: number; }
 export interface TableCard {
   key: string; workspace?: string; dataset: string; x: number; y: number; height: number;
+  /** Column kinds in this card, shown above it so the caption moves with the card. */
+  kind: string;
   rows: PositionedNode[];
 }
 export interface GraphLayout {
   cards: TableCard[]; positions: Map<string, PositionedNode>; width: number; height: number;
-  columns: { x: number; label: string }[];
 }
 
 const mean = (values: number[]) =>
@@ -28,7 +29,6 @@ export function layoutGraph(nodes: LineageNode[], edges: LineageEdge[]): GraphLa
   for (const edge of edges) upstream.set(edge.target, [...(upstream.get(edge.target) ?? []), edge.source]);
   const positions = new Map<string, PositionedNode>();
   const cards: TableCard[] = [];
-  const columns: GraphLayout['columns'] = [];
   let height = 0;
   layers.forEach((layer, index) => {
     const x = MARGIN + index * (CARD_WIDTH + COLUMN_GAP);
@@ -52,14 +52,13 @@ export function layoutGraph(nodes: LineageNode[], edges: LineageEdge[]): GraphLa
       });
       const cardHeight = HEADER_HEIGHT + rows.length * ROW_HEIGHT + 6;
       cards.push({ key: group.key, workspace: group.members[0].workspace,
-        dataset: group.members[0].dataset, x, y, height: cardHeight, rows });
+        dataset: group.members[0].dataset, x, y, height: cardHeight, rows,
+        kind: [...new Set(group.members.map((node) => node.kind.split(' (')[0]))].join(' / ') });
       y += cardHeight + CARD_GAP;
     }
     height = Math.max(height, y);
-    const kinds = [...new Set([...groups.values()].flat().map((node) => node.kind.split(' (')[0]))];
-    columns.push({ x, label: kinds.join(' / ') });
   });
-  return { cards, positions, columns, height: height + MARGIN,
+  return { cards, positions, height: height + MARGIN,
     width: MARGIN * 2 + layers.length * (CARD_WIDTH + COLUMN_GAP) - COLUMN_GAP };
 }
 

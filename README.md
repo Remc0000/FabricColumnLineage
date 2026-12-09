@@ -60,6 +60,15 @@ $env:FABRIC_TENANT_ID = '<tenant-id>'
 `build` (writes `packages\frontend\public\lineage.json`). Only GET/read calls
 are made; definitions are fetched with `getDefinition`.
 
+To run the extractor fully inside Fabric, build the wheel and deploy the
+`lineage_extractor` notebook next to a lineage Lakehouse:
+
+```powershell
+cd extractor
+..\.venv\Scripts\python.exe -m pip wheel . --no-deps -w dist
+..\.venv\Scripts\python.exe -m fabric_lineage deploy --lineage-workspace <workspace-id> --lineage-lakehouse <lakehouse-id> --wheel dist\<wheel-file>.whl
+```
+
 ## Viewer
 
 A React/Vite Fabric app (Rayfin) that loads the static `lineage.json` and shows
@@ -75,9 +84,23 @@ cd extractor; ..\.venv\Scripts\python.exe -m unittest discover -s tests
 npm run dev
 ```
 
-The app is an intentionally **public, read-only** viewer of the static dummy
-snapshot (`assetAccess: public`, no sign-in gate). It calls no data, storage,
-functions or connector services. Deploy with the Rayfin CLI:
+The lineage viewer is **public and read-only** (`assetAccess: public`): it
+loads the published `lineage.json` snapshot (metadata only) without sign-in.
+
+**Manage scans** (`#manage`) requires sign-in and an entry in the lineage
+Lakehouse file `Files/config/admins.json`:
+
+```json
+{ "admins": ["<your user id>"] }
+```
+
+A non-admin sees their own user ID on the management screen. Admins can pick
+workspaces and items to scan (optionally following lineage across
+workspaces), save scan profiles, start scans, explore or delete runs, and run
+health checks, cleanup, pruning and optimize. Every action runs as the
+`lineage_extractor` notebook inside Fabric, using Rayfin functions as the API.
+
+Deploy with the Rayfin CLI:
 
 ```powershell
 npx rayfin up -n --workspace-id <workspace-id> --json   # preview

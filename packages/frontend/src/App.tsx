@@ -11,20 +11,36 @@ import { FlowView } from './FlowView';
 import { LineageGraph } from './LineageGraph';
 import { impact, parseSnapshot, type LineageEdge, type LineageSnapshot, type TransformationLogic } from './lineage';
 
-function Explorer({ data }: { data: LineageSnapshot }) {
+export function Explorer({ data, onBack, onManage }: { data: LineageSnapshot; onBack?: () => void; onManage?: () => void }) {
   const theme = useContext(ThemeContext);
   const [selected, setSelected] = useState(
     data.nodes.find((node) => node.label === 'Total Sales')?.id ?? data.nodes[0]?.id ?? ''
   );
+  // root: the column the graph is traced from; selected: the column highlighted inside it.
+  const [root, setRoot] = useState(selected);
+  const [history, setHistory] = useState<string[]>([]);
   const [search, setSearch] = useState('');
   const [direction, setDirection] = useState<'both' | 'upstream' | 'downstream'>('both');
   const [derived, setDerived] = useState(true);
   const [view, setView] = useState<'graph' | 'flow'>('graph');
   const [edgeId, setEdgeId] = useState<string>();
   const selectNode = (id: string) => { setSelected(id); setEdgeId(undefined); };
+  const traceFrom = (id: string) => {
+    if (id !== root) setHistory((past) => [...past, root].slice(-20));
+    setRoot(id);
+    selectNode(id);
+  };
+  const back = () => {
+    const previous = history.at(-1);
+    if (!previous) return;
+    setHistory((past) => past.slice(0, -1));
+    setRoot(previous);
+    selectNode(previous);
+  };
+  const labelOf = (id: string) => data.nodes.find((node) => node.id === id)?.label ?? id;
   const edges = useMemo(() => data.edges.filter((edge) => derived || edge.kind === 'extracted'),
     [data.edges, derived]);
-  const connected = useMemo(() => impact(selected, edges, direction), [selected, edges, direction]);
+  const connected = useMemo(() => impact(root, edges, direction), [root, edges, direction]);
   const nodes = data.nodes.filter((node) => connected.has(node.id));
   const visibleEdges = edges.filter((edge) => connected.has(edge.source) && connected.has(edge.target));
   const current = data.nodes.find((node) => node.id === selected);
@@ -40,9 +56,13 @@ function Explorer({ data }: { data: LineageSnapshot }) {
           <h1 className="text-hero-800 font-heading font-semibold">Follow the column.</h1>
           <p className="text-300 text-muted-foreground">dbt to Fabric to Power BI. Evidence, not assumptions.</p>
         </div>
-        <button className="rounded-lg border border-border px-400 py-200" onClick={theme.toggleTheme}>
-          {theme.isDark ? 'Light' : 'Dark'} theme
-        </button>
+        <div className="flex flex-wrap gap-200">
+          {onBack && <button className="rounded-lg border border-border px-400 py-200" onClick={onBack}>Back to management</button>}
+          {onManage && <button className="rounded-lg border border-border px-400 py-200" onClick={onManage}>Manage scans</button>}
+          <button className="rounded-lg border border-border px-400 py-200" onClick={theme.toggleTheme}>
+            {theme.isDark ? 'Light' : 'Dark'} theme
+          </button>
+        </div>
       </header>
       <section className="flex flex-wrap gap-600 border-b border-border bg-card px-600 py-400 text-300" aria-label="Snapshot coverage">
         <span><strong>{data.nodes.length}</strong> metadata nodes</span>
@@ -58,7 +78,7 @@ function Explorer({ data }: { data: LineageSnapshot }) {
             placeholder="Search name or table" className="w-full rounded-lg border border-input bg-background p-300 text-300" />
           <p className="my-300 text-200 text-muted-foreground">{matches.length} fields. Select to trace impact.</p>
           <div className="lineage-fields">
-            {matches.map((node) => <button key={node.id} onClick={() => selectNode(node.id)}
+            {matches.map((node) => <button key={node.id} onClick={() => traceFrom(node.id)}
               aria-pressed={node.id === selected}
               className={`block w-full text-left rounded-lg p-300 mb-100 border ${node.id === selected ? 'border-primary bg-accent' : 'border-transparent hover:bg-muted'}`}>
               <span className="block text-200 text-muted-foreground">{node.workspace ? `${node.workspace} · ` : ''}{node.dataset}</span>
@@ -85,13 +105,20 @@ function Explorer({ data }: { data: LineageSnapshot }) {
               <button role="tab" aria-selected={view === 'flow'} onClick={() => setView('flow')}>Dataset flow</button>
             </div>
           </div>
+          {view === 'graph' && (selected !== root || history.length > 0) && <div className="lineage-trail">
+            {history.length > 0 && <button onClick={back}>← Back to {labelOf(history.at(-1)!)}</button>}
+            {selected !== root && <>
+              <button onClick={() => traceFrom(selected)}>Show only the path of {labelOf(selected)}</button>
+              <button onClick={() => selectNode(root)}>Clear highlight</button>
+            </>}
+          </div>}
           {view === 'graph'
-            ? <LineageGraph nodes={nodes} edges={visibleEdges} selected={selected} edgeId={edgeId}
+            ? <LineageGraph nodes={nodes} edges={visibleEdges} selected={selected} root={root} edgeId={edgeId}
               onSelectNode={selectNode} onSelectEdge={setEdgeId} />
             : <FlowView nodes={data.nodes} edges={edges}
-              onSelectDataset={(ids) => { selectNode(ids[0]); setView('graph'); }} />}
+              onSelectDataset={(ids) => { traceFrom(ids[0]); setView('graph'); }} />}
           <p className="my-300 text-200 text-muted-foreground">{view === 'graph'
-            ? 'Scroll to zoom, drag to pan, hover a column to light up its path. Solid: declared in a Fabric definition. Dashed: parsed from SQL, PySpark or DAX. Badges name the functions applied on that link; select a link for its code and evidence.'
+            ? 'Scroll to zoom, drag to pan, drag a card to move it. Hover or click a column to light up its path; the rest is greyed out, not removed. Click the background to clear. Solid: declared in a Fabric definition. Dashed: parsed from SQL, PySpark or DAX. Badges name the functions applied on that link; select a link for its code and evidence.'
             : 'Every dataset in the snapshot; band width is the number of column links between two datasets. Select a dataset to open its columns in the column graph.'}</p>
           <section className="rounded-xl border border-border bg-card p-400" aria-label="Evidence inspector">
             <h2 className="text-400 font-semibold">{edge ? `${edge.kind} link` : current?.label}</h2>
@@ -170,7 +197,7 @@ function ItemRelations({ data }: { data: LineageSnapshot }) {
   );
 }
 
-export default function App() {
+export default function App({ onManage }: { onManage?: () => void }) {
   const [data, setData] = useState<LineageSnapshot>();
   const [error, setError] = useState('');
   useEffect(() => {
@@ -186,5 +213,5 @@ export default function App() {
   }, []);
   if (error) return <main className="p-600" role="alert"><h1>Lineage metadata could not be loaded</h1><p>{error}</p><p>Restore or regenerate the reviewed extraction snapshot and republish the app.</p></main>;
   if (!data) return <main className="p-600" role="status">Loading the extracted metadata snapshot...</main>;
-  return <Explorer data={data} />;
+  return <Explorer data={data} onManage={onManage} />;
 }

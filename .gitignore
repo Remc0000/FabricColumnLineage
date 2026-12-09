@@ -52,3 +52,6 @@ rayfin.config.json
 *.njsproj
 *.sln
 *.sw?
+
+extractor/build/
+extractor/*.egg-info/

@@ -43,4 +43,13 @@ describe('graph layout', () => {
     expect(screen.getByText('CONCAT · UPPER')).toBeInTheDocument();
     expect(screen.getByLabelText('Workspaces')).toHaveTextContent('REPORT');
   });
+
+  it('keeps the kind caption inside the draggable card so it moves with it', () => {
+    const { container } = render(<LineageGraph nodes={nodes} edges={edges} selected="name"
+      onSelectNode={() => {}} onSelectEdge={() => {}} />);
+    const captions = [...container.querySelectorAll('.lineage-column-label')];
+    expect(captions).toHaveLength(3);
+    expect(captions.every((caption) => caption.closest('g.lineage-card'))).toBe(true);
+    expect(captions[0]).toHaveTextContent('warehouse column');
+  });
 });

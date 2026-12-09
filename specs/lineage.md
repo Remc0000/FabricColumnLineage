@@ -71,6 +71,25 @@ Derived edges carry `logic: [{language, statement, code, explanation[]}]`:
 | `cleanup` | Delete runs whose workspaces return HTTP 404 (403 is lost access and is kept); `dry_run` previews; then `health` |
 | `optimize` | Compact and vacuum the lineage tables |
 
+`scan` also writes the run's snapshot (same contract as `lineage.json`, plus `runId`) to
+`Files/snapshots/<runId>.json`; `delete`/`prune`/`cleanup` remove the snapshot files of removed runs.
+
+### Management API (`packages/functions/src/function_app.ts`)
+
+Rayfin functions with application auth; every call except `whoami` requires the caller's user ID
+in `Files/config/admins.json` (`{"admins": ["<user id>"]}`) of the lineage Lakehouse. Fabric calls
+use the caller's token, so a user only sees workspaces and items they can access.
+
+| Function | Purpose |
+| --- | --- |
+| `whoami` | `{userId, isAdmin, adminsConfigured}` |
+| `listWorkspaces`, `listItems({workspaceId})` | Scope pickers |
+| `getProfiles`, `saveProfile`, `deleteProfile` | Named scan configs in `Files/config/profiles.json` (validated against the ScanConfig contract) |
+| `startAction({request})` | Runs the `lineage_extractor` notebook with an action; returns `{jobId, activityId}` |
+| `getJob({jobId, activityId})` | Job status, failure and the activity summary |
+| `listRuns`, `listHealth`, `listActivity` | Read the lineage tables via the SQL analytics endpoint |
+| `getSnapshot({runId})` | The stored snapshot JSON of a run, or `null` |
+
 ## Known gaps (also in the snapshot)
 
 - SQL predicates (join, WHERE, GROUP BY) are not column lineage.
@@ -88,7 +107,9 @@ Visualisation (D3, `graph-layout.ts`, `LineageGraph.tsx`, `FlowView.tsx`):
 - **Column graph**: layered layout with columns grouped into table cards per workspace/dataset,
   coloured per workspace. Zoom/pan (d3-zoom), "Fit all" and "Focus" (centres the selected column
   at a readable scale when the full graph would be too small). Hovering a column highlights its
-  upstream and downstream path and dims the rest. Edge style shows evidence: declared, parsed or
+  upstream and downstream path and dims the rest. Clicking a column selects it and keeps the other
+  cards visible but greyed out; "Show only the path" narrows the graph to that lineage and
+  "← Back" restores the previous view. Card captions (type labels) move with dragged cards. Edge style shows evidence: declared, parsed or
   table-level; dataflow is animated along the active path (disabled with reduced motion).
   Cards can be dragged (header or rows, d3-drag); edges follow. A 4px threshold keeps a click
   on a row a selection. Manual positions are not persisted: they reset when the layout changes
@@ -98,5 +119,11 @@ Visualisation (D3, `graph-layout.ts`, `LineageGraph.tsx`, `FlowView.tsx`):
 - **Dataset flow**: d3-sankey of datasets; band width is the number of column links, solid bands
   contain declared/extracted links, faint bands only parsed ones. Width grows with the number of
   layers (horizontal scroll). Clicking a dataset opens its columns in the column graph.
+- **Management screen** (`#manage`, `Manage.tsx`): sign-in (AuthGate) and the admin allow-list
+  are required; the public viewer stays anonymous. Tabs: *Scan* (workspace role Scan / Never
+  follow into, per-item Seed / Exclude, options, saved profiles, run), *Runs* (explore a run's
+  stored snapshot, delete runs), *Maintenance* (health, cleanup and prune with preview, optimize;
+  destructive actions confirm first) and *Activity*. Jobs are polled until Fabric reports a
+  terminal state. Non-admins see the `admins.json` entry for their own ID.
 - Power BI has no native column-lineage visual (the Fabric lineage view is item-level), so the
   visualisation lives in the app rather than in a report.

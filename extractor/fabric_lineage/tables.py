@@ -65,12 +65,26 @@ SUPPORT_SCHEMAS: dict[str, dict[str, str]] = {
 }
 
 
+def arrow_table(rows: list[dict], columns: dict[str, str]):
+    """Typed Arrow table built column by column; non-string values in string columns are stored as JSON.
+    Fabric's Python runtime pyarrow rejects `Table.from_pylist` for these rows, so it is not used."""
+    import pyarrow as pa
+
+    def cell(value, kind):
+        if value is None or kind != STRING or isinstance(value, str):
+            return value
+        return json.dumps(value, default=str)
+
+    schema = pa.schema([(column, getattr(pa, kind)()) for column, kind in columns.items()])
+    return pa.Table.from_arrays([pa.array([cell(row.get(f.name), columns[f.name]) for row in rows], type=f.type)
+                                 for f in schema], schema=schema)
+
+
 def write_rows(name: str, rows: list[dict], table_root: str, storage_options: dict, mode: str = "append") -> int:
     """Write rows to one of the support tables (health findings, activity log)."""
-    import pyarrow as pa
     from deltalake import write_deltalake
-    schema = pa.schema([(column, getattr(pa, kind)()) for column, kind in SUPPORT_SCHEMAS[name].items()])
-    write_deltalake(f"{table_root.rstrip('/')}/{name}", pa.Table.from_pylist(rows, schema=schema), mode=mode,
+    table = arrow_table(rows, SUPPORT_SCHEMAS[name])
+    write_deltalake(f"{table_root.rstrip('/')}/{name}", table, mode=mode,
                     schema_mode="overwrite" if mode == "overwrite" else "merge", storage_options=storage_options)
     return len(rows)
 
@@ -129,7 +143,6 @@ def optimize(table_root: str, storage_options: dict, vacuum_hours: int = 168) ->
 def write_delta(snapshot: dict, run_id: str, table_root: str, storage_options: dict,
                 replace_scope: bool = True) -> dict[str, int]:
     """Append the run to each lineage table; by default earlier runs of the same scope are removed first."""
-    import pyarrow as pa
     from deltalake import write_deltalake
 
     if replace_scope:
@@ -138,8 +151,7 @@ def write_delta(snapshot: dict, run_id: str, table_root: str, storage_options: d
         delete_runs(previous, table_root, storage_options)
     counts = {}
     for name, rows in to_tables(snapshot, run_id).items():
-        schema = pa.schema([(column, getattr(pa, kind)()) for column, kind in SCHEMAS[name].items()])
-        table = pa.Table.from_pylist(rows, schema=schema)
+        table = arrow_table(rows, SCHEMAS[name])
         write_deltalake(f"{table_root.rstrip('/')}/{name}", table, mode="append",
                         schema_mode="merge", storage_options=storage_options)
         counts[name] = len(rows)

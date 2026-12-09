@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .config import ScanConfig
-from .fabric import STORAGE_SCOPE, Fabric, TokenProvider, extract, notebook_tokens, spn_tokens
+from .fabric import ONELAKE, STORAGE_SCOPE, Fabric, TokenProvider, extract, notebook_tokens, spn_tokens
 from .graph import build
 from .maintenance import gone_workspaces, health as health_rows, prune_candidates, stale_runs
 from .tables import delete_runs, optimize as optimize_tables, read_rows, runs, write_delta, write_rows
@@ -44,11 +44,25 @@ def _ids(values: list[str] | str | None) -> list[str]:
 class Target:
     def __init__(self, lineage_workspace_id: str, lineage_lakehouse_id: str, tokens: TokenProvider):
         self.tokens = tokens
+        self.workspace, self.lakehouse = lineage_workspace_id, lineage_lakehouse_id
         self.root = _root(lineage_workspace_id, lineage_lakehouse_id)
 
     @property
     def storage(self) -> dict:
         return {"bearer_token": self.tokens(STORAGE_SCOPE), "use_fabric_endpoint": "true"}
+
+
+def snapshot_file(target: Target, run_id: str, data: bytes) -> None:
+    """Full snapshot JSON per run in Files/snapshots, read by the app to show live lineage."""
+    from .deploy import upload
+    upload(Fabric(target.tokens), target.workspace, target.lakehouse, f"snapshots/{run_id}.json", data)
+
+
+def remove_snapshots(target: Target, run_ids) -> None:
+    fabric = Fabric(target.tokens)
+    for run_id in run_ids:
+        fabric.request("DELETE", f"{ONELAKE}/{target.workspace}/{target.lakehouse}/Files/snapshots/{run_id}.json",
+                       scope=STORAGE_SCOPE)
 
 
 def scan(target: Target, config: ScanConfig) -> dict:
@@ -57,11 +71,14 @@ def scan(target: Target, config: ScanConfig) -> dict:
         raw = Path(folder)
         extract(config.workspaces, raw, tokens=target.tokens, config=config)
         snapshot = build(raw)
+    previous = {r["run_id"] for r in runs(target.root, target.storage)}
     counts = write_delta(snapshot, run_id, target.root, target.storage, config.replaceScope)
+    snapshot_file(target, run_id, json.dumps({**snapshot, "runId": run_id}, default=str).encode("utf-8"))
     pruned = []
     if config.keepRuns:
         pruned = prune_candidates(runs(target.root, target.storage), keep_runs=config.keepRuns)
         delete_runs(pruned, target.root, target.storage)
+    remove_snapshots(target, previous - {r["run_id"] for r in runs(target.root, target.storage)})
     return {"runId": run_id, "extractedAt": snapshot["extractedAt"], "scope": snapshot["scope"],
             "nodes": len(snapshot["nodes"]), "edges": len(snapshot["edges"]), "gaps": len(snapshot["gaps"]),
             "tables": counts, "pruned": pruned}
@@ -70,7 +87,9 @@ def scan(target: Target, config: ScanConfig) -> dict:
 def delete(target: Target, run_ids: list[str]) -> dict:
     if not run_ids:
         raise ValueError("Select at least one run to delete")
-    return {"runIds": run_ids, "tables": delete_runs(run_ids, target.root, target.storage)}
+    tables = delete_runs(run_ids, target.root, target.storage)
+    remove_snapshots(target, run_ids)
+    return {"runIds": run_ids, "tables": tables}
 
 
 def prune(target: Target, keep_runs: int, older_than_days: int, dry_run: bool) -> dict:
@@ -78,6 +97,8 @@ def prune(target: Target, keep_runs: int, older_than_days: int, dry_run: bool) -
         raise ValueError("Set keepRuns or olderThanDays")
     doomed = prune_candidates(runs(target.root, target.storage), keep_runs, older_than_days)
     tables = {} if dry_run else delete_runs(doomed, target.root, target.storage)
+    if not dry_run:
+        remove_snapshots(target, doomed)
     return {"runIds": doomed, "dryRun": dry_run, "tables": tables}
 
 
@@ -89,7 +110,7 @@ def health(target: Target) -> dict:
     counts: dict[str, int] = {}
     for row in rows:
         counts[row["status"]] = counts.get(row["status"], 0) + 1
-    return {"checkedAt": checked, "items": len(rows), "status": counts}
+    return {"checkedAt": checked, "items": len(rows), "findings": counts}
 
 
 def cleanup(target: Target, dry_run: bool) -> dict:
@@ -98,6 +119,8 @@ def cleanup(target: Target, dry_run: bool) -> dict:
     gone = gone_workspaces(Fabric(target.tokens), all_runs)
     doomed = stale_runs(all_runs, gone)
     tables = {} if dry_run else delete_runs(doomed, target.root, target.storage)
+    if not dry_run:
+        remove_snapshots(target, doomed)
     result = {"goneWorkspaces": sorted(gone), "runIds": doomed, "dryRun": dry_run, "tables": tables}
     if not dry_run:
         result["health"] = health(target)
@@ -107,14 +130,14 @@ def cleanup(target: Target, dry_run: bool) -> dict:
 def main(action: str, lineage_lakehouse_id: str, lineage_workspace_id: str, config: str | dict | None = None,
          run_ids: list[str] | str | None = None, keep_runs: int = 0, older_than_days: int = 0,
          dry_run: bool = False, vacuum_hours: int = 168, auth: dict | str | None = None,
-         tokens: TokenProvider | None = None) -> dict:
-    """Run one action and log it to ``lineage_activity``; errors are logged and re-raised so the job fails."""
+         tokens: TokenProvider | None = None, activity_id: str | None = None) -> dict:
+    """Run one action and log it to ``lineage_activity`` (under ``activity_id`` when the caller supplies one, so the app can find its row); errors are logged and re-raised so the job fails."""
     if action not in ACTIONS:
         raise ValueError(f"action must be one of {', '.join(ACTIONS)}")
     if isinstance(auth, str):
         auth = json.loads(auth) if auth.strip() else None
     target = Target(lineage_workspace_id, lineage_lakehouse_id, tokens or _tokens(auth))
-    activity = {"id": str(uuid.uuid4()), "action": action, "started_at": _now()}
+    activity = {"id": activity_id or str(uuid.uuid4()), "action": action, "started_at": _now()}
     try:
         if action == "scan":
             if config is None:
@@ -130,7 +153,7 @@ def main(action: str, lineage_lakehouse_id: str, lineage_workspace_id: str, conf
             result = cleanup(target, bool(dry_run))
         else:
             result = {"tables": optimize_tables(target.root, target.storage, int(vacuum_hours))}
-        summary = {"action": action, "status": "succeeded", **result}
+        summary = {"action": action, **result, "status": "succeeded"}
     except Exception as error:
         summary = {"action": action, "status": "failed", "error": str(error),
                    "trace": traceback.format_exc(limit=5)}

@@ -11,6 +11,8 @@ interface Props {
   nodes: LineageNode[];
   edges: LineageEdge[];
   selected: string;
+  /** Column the graph is traced from; the view only re-centres when this changes, not on every click. */
+  root?: string;
   edgeId?: string;
   onSelectNode: (id: string) => void;
   onSelectEdge: (id: string) => void;
@@ -23,7 +25,7 @@ const path = linkHorizontal<[Point, Point], Point>().source((d) => d[0]).target(
 const reducedMotion = () => typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-export function LineageGraph({ nodes, edges, selected, edgeId, onSelectNode, onSelectEdge }: Props) {
+export function LineageGraph({ nodes, edges, selected, root = selected, edgeId, onSelectNode, onSelectEdge }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const behavior = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const [transform, setTransform] = useState<ZoomTransform>(zoomIdentity);
@@ -93,7 +95,7 @@ export function LineageGraph({ nodes, edges, selected, edgeId, onSelectNode, onS
     return zoomIdentity.translate(width / 2 - (position.x + CARD_WIDTH / 2) * scale,
       VIEW_HEIGHT / 2 - position.y * scale).scale(scale);
   });
-  const fitKey = `${nodes.length}:${selected}`;
+  const fitKey = `${nodes.length}:${root}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(focusSelected, [fitKey]);
 
@@ -125,12 +127,11 @@ export function LineageGraph({ nodes, edges, selected, edgeId, onSelectNode, onS
             <circle cx="1" cy="1" r="1" className="fill-border" />
           </pattern>
         </defs>
-        <rect width="100%" height="100%" fill="url(#lineage-dots)" />
+        <rect width="100%" height="100%" fill="url(#lineage-dots)" onClick={() => onSelectNode(root)} />
         <g transform={transform.toString()}>
-          {layout.columns.map((column) => <text key={column.x} x={column.x} y={40}
-            className="fill-muted-foreground lineage-column-label">{column.label.slice(0, 40)}</text>)}
           {layout.cards.map((card) => <g key={card.key} className="lineage-card" data-card={card.key}
                       style={{ transform: `translate(${card.x + offsetOf(card.key)[0]}px, ${card.y + offsetOf(card.key)[1]}px)` }}>
+            <text x="2" y="-7" className="fill-muted-foreground lineage-column-label">{card.kind.slice(0, 40)}</text>
             <rect width={CARD_WIDTH} height={card.height} rx="10" className="fill-background stroke-border" />
             <rect width="6" height={card.height} rx="3" fill={color(card.workspace)} />
             <text x="16" y="17" className="lineage-card-workspace" fill={color(card.workspace)}>{card.workspace ?? ''}</text>

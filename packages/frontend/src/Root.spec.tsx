@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Root } from './Root';
@@ -47,5 +47,23 @@ describe('public read-only lineage viewer', () => {
     const urls = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
     expect(urls.length).toBeGreaterThan(0);
     for (const url of urls) expect(url).toMatch(/(^|\/)lineage\.json$/);
+  });
+
+  it('greys out instead of removing cards when a column is clicked in the graph', async () => {
+    const { container } = render(<Root />);
+    await screen.findByRole('heading', { name: 'Follow the column.' });
+    const graph = screen.getByRole('region', { name: 'Lineage graph' });
+    const rows = () => [...graph.querySelectorAll<SVGGElement>('g.lineage-row')];
+    const before = rows().length;
+    const other = rows().find((row) => !row.classList.contains('is-selected'))!;
+    fireEvent.click(other);
+    expect(rows()).toHaveLength(before);
+    expect(other).toHaveClass('is-selected');
+    expect(rows().some((row) => row.classList.contains('is-dim'))).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Show only the path of/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^← Back to/ }));
+    expect(rows()).toHaveLength(before);
+    expect(container.querySelector('.lineage-trail')).toBeNull();
   });
 });
