@@ -7,6 +7,8 @@
 
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { ThemeContext } from './hooks/theme.context';
+import { FlowView } from './FlowView';
+import { LineageGraph } from './LineageGraph';
 import { impact, parseSnapshot, type LineageEdge, type LineageSnapshot, type TransformationLogic } from './lineage';
 
 function Explorer({ data }: { data: LineageSnapshot }) {
@@ -17,8 +19,9 @@ function Explorer({ data }: { data: LineageSnapshot }) {
   const [search, setSearch] = useState('');
   const [direction, setDirection] = useState<'both' | 'upstream' | 'downstream'>('both');
   const [derived, setDerived] = useState(true);
-  const [zoom, setZoom] = useState(1);
+  const [view, setView] = useState<'graph' | 'flow'>('graph');
   const [edgeId, setEdgeId] = useState<string>();
+  const selectNode = (id: string) => { setSelected(id); setEdgeId(undefined); };
   const edges = useMemo(() => data.edges.filter((edge) => derived || edge.kind === 'extracted'),
     [data.edges, derived]);
   const connected = useMemo(() => impact(selected, edges, direction), [selected, edges, direction]);
@@ -27,15 +30,6 @@ function Explorer({ data }: { data: LineageSnapshot }) {
   const current = data.nodes.find((node) => node.id === selected);
   const edge = visibleEdges.find((entry) => entry.id === edgeId);
   const evidenceIds = edge?.evidence ?? current?.evidence ?? [];
-  const columns = [...new Set(nodes.map((node) => node.layer))].sort((a, b) => a - b);
-  const positions = new Map(nodes.map((node) => {
-    const group = nodes.filter((entry) => entry.layer === node.layer);
-    return [node.id, { x: columns.indexOf(node.layer) * 275 + 20,
-      y: group.indexOf(node) * 88 + 55 }];
-  }));
-  const width = Math.max(550, columns.length * 275);
-  const height = Math.max(360, ...columns.map((layer) =>
-    nodes.filter((node) => node.layer === layer).length * 88 + 70));
   const matches = data.nodes.filter((node) =>
     `${node.workspace ?? ''} ${node.dataset} ${node.label}`.toLowerCase().includes(search.toLowerCase()));
   return (
@@ -64,7 +58,7 @@ function Explorer({ data }: { data: LineageSnapshot }) {
             placeholder="Search name or table" className="w-full rounded-lg border border-input bg-background p-300 text-300" />
           <p className="my-300 text-200 text-muted-foreground">{matches.length} fields. Select to trace impact.</p>
           <div className="lineage-fields">
-            {matches.map((node) => <button key={node.id} onClick={() => { setSelected(node.id); setEdgeId(undefined); }}
+            {matches.map((node) => <button key={node.id} onClick={() => selectNode(node.id)}
               aria-pressed={node.id === selected}
               className={`block w-full text-left rounded-lg p-300 mb-100 border ${node.id === selected ? 'border-primary bg-accent' : 'border-transparent hover:bg-muted'}`}>
               <span className="block text-200 text-muted-foreground">{node.workspace ? `${node.workspace} · ` : ''}{node.dataset}</span>
@@ -86,49 +80,19 @@ function Explorer({ data }: { data: LineageSnapshot }) {
             </label>
             <label className="text-300 flex items-center gap-200"><input type="checkbox" checked={derived}
               onChange={(event) => setDerived(event.target.checked)} /> Include attributed supplements</label>
-            <button aria-label="Zoom out" className="border border-border rounded-lg px-300 py-200"
-              onClick={() => setZoom(Math.max(0.5, zoom - 0.25))}>-</button>
-            <span className="text-200">{Math.round(zoom * 100)}%</span>
-            <button aria-label="Zoom in" className="border border-border rounded-lg px-300 py-200"
-              onClick={() => setZoom(Math.min(2, zoom + 0.25))}>+</button>
+            <div role="tablist" aria-label="Visualization" className="lineage-tabs">
+              <button role="tab" aria-selected={view === 'graph'} onClick={() => setView('graph')}>Column graph</button>
+              <button role="tab" aria-selected={view === 'flow'} onClick={() => setView('flow')}>Dataset flow</button>
+            </div>
           </div>
-          <div className="lineage-graph rounded-xl border border-border bg-card">
-            <svg width={width * zoom} height={height * zoom} viewBox={`0 0 ${width} ${height}`}
-              role="group" aria-label={`Impact graph for ${current?.label ?? 'selected field'}`}>
-              <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto">
-                <path d="M0,0 L0,6 L7,3 z" fill="currentColor" />
-              </marker></defs>
-              {columns.map((layer, index) => <text key={layer} x={index * 275 + 20} y={28}
-                className="fill-muted-foreground text-200">{[...new Set(nodes.filter((node) => node.layer === layer).map((node) => node.kind))].join(' / ').slice(0, 38)}</text>)}
-              {visibleEdges.map((link) => {
-                const from = positions.get(link.source)!;
-                const to = positions.get(link.target)!;
-                return <g key={link.id} role="button" tabIndex={0} aria-label={link.description}
-                  onClick={() => setEdgeId(link.id)}
-                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') setEdgeId(link.id); }}>
-                  <title>{link.kind}: {link.description}</title>
-                  <path d={`M${from.x + 225},${from.y + 30} C${from.x + 255},${from.y + 30} ${to.x - 30},${to.y + 30} ${to.x},${to.y + 30}`}
-                    fill="none" stroke="currentColor" strokeWidth={link.id === edgeId ? 4 : 2}
-                    strokeDasharray={link.kind === 'extracted' ? undefined : '6 4'}
-                    className={link.kind === 'extracted' ? 'text-primary' : 'text-muted-foreground'} markerEnd="url(#arrow)" />
-                </g>;
-              })}
-              {nodes.map((node) => {
-                const position = positions.get(node.id)!;
-                return <g key={node.id} transform={`translate(${position.x},${position.y})`}
-                  role="button" tabIndex={0} aria-label={`${node.dataset}: ${node.label}`}
-                  onClick={() => { setSelected(node.id); setEdgeId(undefined); }}
-                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { setSelected(node.id); setEdgeId(undefined); } }}>
-                  <title>{node.workspace ? `${node.workspace} / ` : ''}{node.dataset}.{node.label}</title>
-                  <rect width="225" height="62" rx="8" strokeWidth={selected === node.id ? 2 : 1}
-                    className={selected === node.id ? 'fill-accent stroke-primary' : 'fill-card stroke-border'} />
-                  <text x="12" y="21" className="fill-muted-foreground text-200">{node.dataset.slice(-33)}</text>
-                  <text x="12" y="44" className="fill-foreground text-300 font-semibold">{node.label.slice(0, 29)}</text>
-                </g>;
-              })}
-            </svg>
-          </div>
-          <p className="my-300 text-200 text-muted-foreground">Solid: declared in a Fabric definition (Direct Lake sourceColumn, report field binding). Dashed: parsed from dbt SQL or DAX, or a table-level dependency. Select a link to inspect its evidence.</p>
+          {view === 'graph'
+            ? <LineageGraph nodes={nodes} edges={visibleEdges} selected={selected} edgeId={edgeId}
+              onSelectNode={selectNode} onSelectEdge={setEdgeId} />
+            : <FlowView nodes={data.nodes} edges={edges}
+              onSelectDataset={(ids) => { selectNode(ids[0]); setView('graph'); }} />}
+          <p className="my-300 text-200 text-muted-foreground">{view === 'graph'
+            ? 'Scroll to zoom, drag to pan, hover a column to light up its path. Solid: declared in a Fabric definition. Dashed: parsed from SQL, PySpark or DAX. Badges name the functions applied on that link; select a link for its code and evidence.'
+            : 'Every dataset in the snapshot; band width is the number of column links between two datasets. Select a dataset to open its columns in the column graph.'}</p>
           <section className="rounded-xl border border-border bg-card p-400" aria-label="Evidence inspector">
             <h2 className="text-400 font-semibold">{edge ? `${edge.kind} link` : current?.label}</h2>
             <p className="text-300 my-200">{edge?.description ?? (current && `${current.workspace ? `${current.workspace} / ` : ''}${current.dataset}`)}</p>

@@ -82,3 +82,18 @@ Derived edges carry `logic: [{language, statement, code, explanation[]}]`:
 Read-only static app; loads `/lineage.json`. The "Include attributed supplements" toggle hides
 non-`extracted` edges. The "Transformation logic" panel shows the logic of the selected link, or of
 all incoming links of the selected column.
+
+Visualisation (D3, `graph-layout.ts`, `LineageGraph.tsx`, `FlowView.tsx`):
+
+- **Column graph**: layered layout with columns grouped into table cards per workspace/dataset,
+  coloured per workspace. Zoom/pan (d3-zoom), "Fit all" and "Focus" (centres the selected column
+  at a readable scale when the full graph would be too small). Hovering a column highlights its
+  upstream and downstream path and dims the rest. Edge style shows evidence: declared, parsed or
+  table-level; dataflow is animated along the active path (disabled with reduced motion).
+- **Function badges** on edges (e.g. `SUM`, `CONCAT`, `+`) come only from the extracted logic
+  explanation of that edge; no badge is shown when no logic was extracted.
+- **Dataset flow**: d3-sankey of datasets; band width is the number of column links, solid bands
+  contain declared/extracted links, faint bands only parsed ones. Width grows with the number of
+  layers (horizontal scroll). Clicking a dataset opens its columns in the column graph.
+- Power BI has no native column-lineage visual (the Fabric lineage view is item-level), so the
+  visualisation lives in the app rather than in a report.
