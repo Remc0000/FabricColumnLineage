@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { select } from 'd3-selection';
+import { select, selectAll } from 'd3-selection';
+import { drag } from 'd3-drag';
 import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom';
 import { linkHorizontal } from 'd3-shape';
 import 'd3-transition';
@@ -32,6 +33,34 @@ export function LineageGraph({ nodes, edges, selected, edgeId, onSelectNode, onS
   const focus = hovered ?? selected;
   const lit = useMemo(() => impact(focus, edges, 'both'), [focus, edges]);
   const workspaces = [...new Set(nodes.map((node) => node.workspace).filter(Boolean))] as string[];
+  const [offsets, setOffsets] = useState<ReadonlyMap<string, Point>>(new Map());
+  const cardOf = useMemo(() => new Map(layout.cards.flatMap((card) => card.rows.map((row) => [row.node.id, card.key] as const))), [layout]);
+  const offsetOf = (key: string | undefined): Point => (key && offsets.get(key)) || [0, 0];
+  const placed = (id: string) => {
+    const position = layout.positions.get(id);
+    if (!position) return undefined;
+    const [dx, dy] = offsetOf(cardOf.get(id));
+    return { ...position, x: position.x + dx, y: position.y + dy };
+  };
+
+  useEffect(() => { setOffsets(new Map()); }, [layout]);
+  useEffect(() => {
+    const behaviour = drag<SVGGElement, unknown>().clickDistance(4)
+      .on('start', (event: { sourceEvent?: Event }) => { event.sourceEvent?.stopPropagation(); })
+      .on('drag', function dragged(this: SVGGElement, event: { dx: number; dy: number }) {
+        const key = this.dataset.card;
+        if (!key) return;
+        this.classList.add('is-dragging');
+        setOffsets((current) => {
+          const [x, y] = current.get(key) ?? [0, 0];
+          return new Map(current).set(key, [x + event.dx, y + event.dy]);
+        });
+      })
+      .on('end', function ended(this: SVGGElement) { this.classList.remove('is-dragging'); });
+    const targets = selectAll<SVGGElement, unknown>(svgRef.current!.querySelectorAll<SVGGElement>('[data-card]'));
+    targets.call(behaviour);
+    return () => { targets.on('.drag', null); };
+  }, [layout]);
 
   useEffect(() => {
     const svg = select(svgRef.current!);
@@ -57,7 +86,7 @@ export function LineageGraph({ nodes, edges, selected, edgeId, onSelectNode, onS
   });
   const focusSelected = () => apply((_, width) => {
     const fits = Math.min(1.1, width / layout.width, VIEW_HEIGHT / layout.height);
-    const position = layout.positions.get(selected);
+    const position = placed(selected);
     if (fits >= READABLE_SCALE || !position) return zoomIdentity
       .translate((width - layout.width * fits) / 2, Math.max(0, (VIEW_HEIGHT - layout.height * fits) / 2)).scale(fits);
     const scale = Math.max(READABLE_SCALE, Math.min(0.9, VIEW_HEIGHT / layout.height));
@@ -69,7 +98,7 @@ export function LineageGraph({ nodes, edges, selected, edgeId, onSelectNode, onS
   useEffect(focusSelected, [fitKey]);
 
   const anchor = (id: string, side: 'out' | 'in'): Point | undefined => {
-    const position = layout.positions.get(id);
+    const position = placed(id);
     return position && [position.x + (side === 'out' ? CARD_WIDTH : 0), position.y + ROW_HEIGHT / 2];
   };
 
@@ -80,6 +109,7 @@ export function LineageGraph({ nodes, edges, selected, edgeId, onSelectNode, onS
         <button aria-label="Zoom out" onClick={() => apply((current) => current.scale(1 / 1.3))}>−</button>
         <button onClick={fit}>Fit all</button>
         <button onClick={focusSelected}>Focus</button>
+        <button onClick={() => setOffsets(new Map())} disabled={!offsets.size}>Reset layout</button>
         <span>{Math.round(transform.k * 100)}%</span>
       </div>
       <div className="lineage-legend" aria-label="Workspaces">
@@ -99,8 +129,8 @@ export function LineageGraph({ nodes, edges, selected, edgeId, onSelectNode, onS
         <g transform={transform.toString()}>
           {layout.columns.map((column) => <text key={column.x} x={column.x} y={40}
             className="fill-muted-foreground lineage-column-label">{column.label.slice(0, 40)}</text>)}
-          {layout.cards.map((card) => <g key={card.key} className="lineage-card"
-            style={{ transform: `translate(${card.x}px, ${card.y}px)` }}>
+          {layout.cards.map((card) => <g key={card.key} className="lineage-card" data-card={card.key}
+                      style={{ transform: `translate(${card.x + offsetOf(card.key)[0]}px, ${card.y + offsetOf(card.key)[1]}px)` }}>
             <rect width={CARD_WIDTH} height={card.height} rx="10" className="fill-background stroke-border" />
             <rect width="6" height={card.height} rx="3" fill={color(card.workspace)} />
             <text x="16" y="17" className="lineage-card-workspace" fill={color(card.workspace)}>{card.workspace ?? ''}</text>
@@ -128,9 +158,11 @@ export function LineageGraph({ nodes, edges, selected, edgeId, onSelectNode, onS
               </g>}
             </g>;
           })}
-          {[...layout.positions.values()].map(({ node, x, y }) => {
+          {[...layout.positions.values()].map(({ node }) => {
+            const { x, y } = placed(node.id)!;
             const active = lit.has(node.id);
             return <g key={node.id} role="button" tabIndex={0} aria-label={`${node.dataset}: ${node.label}`}
+              data-card={cardOf.get(node.id)}
               className={`lineage-row${active ? '' : ' is-dim'}${node.id === selected ? ' is-selected' : ''}`}
               style={{ transform: `translate(${x}px, ${y}px)` }}
               onMouseEnter={() => setHovered(node.id)} onMouseLeave={() => setHovered(undefined)}

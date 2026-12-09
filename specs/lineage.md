@@ -90,6 +90,9 @@ Visualisation (D3, `graph-layout.ts`, `LineageGraph.tsx`, `FlowView.tsx`):
   at a readable scale when the full graph would be too small). Hovering a column highlights its
   upstream and downstream path and dims the rest. Edge style shows evidence: declared, parsed or
   table-level; dataflow is animated along the active path (disabled with reduced motion).
+  Cards can be dragged (header or rows, d3-drag); edges follow. A 4px threshold keeps a click
+  on a row a selection. Manual positions are not persisted: they reset when the layout changes
+  or via "Reset layout".
 - **Function badges** on edges (e.g. `SUM`, `CONCAT`, `+`) come only from the extracted logic
   explanation of that edge; no badge is shown when no logic was extracted.
 - **Dataset flow**: d3-sankey of datasets; band width is the number of column links, solid bands

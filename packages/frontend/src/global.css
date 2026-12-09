@@ -159,7 +159,9 @@
 .lineage-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .lineage-legend line { stroke-width: 2; }
 .lineage-column-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
-.lineage-card, .lineage-row { transition: transform 450ms cubic-bezier(.2,.8,.2,1), opacity 250ms; }
+.lineage-card, .lineage-row { transition: opacity 250ms; }
+.lineage-card { cursor: grab; }
+.lineage-card.is-dragging, .lineage-row.is-dragging { cursor: grabbing; }
 .lineage-card > rect:first-child { filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.08)); }
 .lineage-card-workspace { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .lineage-card-title { font-size: 13px; font-weight: 600; }

@@ -63,7 +63,7 @@ are made; definitions are fetched with `getDefinition`.
 ## Viewer
 
 A React/Vite Fabric app (Rayfin) that loads the static `lineage.json` and shows
-two D3 visualisations: a zoomable **column graph** (table cards per workspace,
+two D3 visualisations: a zoomable **column graph** (draggable table cards per workspace,
 hover to highlight the upstream/downstream path, function badges such as `SUM`
 or `CONCAT` from the extracted logic) and a **dataset flow** Sankey that shows
 how data moves between datasets and workspaces.
