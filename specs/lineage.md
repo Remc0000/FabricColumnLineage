@@ -78,7 +78,9 @@ Derived edges carry `logic: [{language, statement, code, explanation[]}]`:
 `HealthAlerts` in the KQL database `lineage_alerts` (Eventhouse in the lineage workspace; columns
 `checked_at, findings, missing, renamed, changed, workspace_missing, failed_actions, summary,
 app_url`). A healthy run writes nothing. The Fabric Activator `lineage_health_alerts` polls the
-table and sends a Teams message per row to the admins; the job then syncs the rule's recipients
+table hourly (KQL source with a 120 s ingestion delay) and its event rule `Lineage health problem`
+(fires on every row) sends a Teams message per row to the admins: headline "Lineage health alert",
+the row's `summary` and `app_url`, plus the counts as details; the job then syncs the rule's recipients
 with the `people[].email` entries of `admins.json` (only when they changed).
 
 **Fabric Graph** (`fabric_graph.py`, preview): a read-only side copy for GQL and the Fabric graph
