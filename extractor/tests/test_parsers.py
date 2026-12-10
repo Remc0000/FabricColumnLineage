@@ -397,3 +397,42 @@ class AlertTests(unittest.TestCase):
         self.assertTrue(maintenance_due({"weekday": 0}, sunday))
         self.assertFalse(maintenance_due({"weekday": 1}, sunday))
         self.assertFalse(maintenance_due({}, sunday))
+
+
+class FabricGraphTests(unittest.TestCase):
+    def test_current_takes_latest_run_per_scope_and_drops_dangling_edges(self):
+        from fabric_lineage.fabric_graph import current
+        all_runs = [{"run_id": "old", "scope": "s1", "extracted_at": "2026-01-01"},
+                    {"run_id": "new", "scope": "s1", "extracted_at": "2026-02-01"},
+                    {"run_id": "other", "scope": "s2", "extracted_at": "2026-01-15"}]
+        node = lambda id_, run: {"id": id_, "label": id_.split(".")[-1], "run_id": run}
+        tables = {
+            "lineage_nodes": [node("a.x", "old"), node("a.x", "new"), node("b.y", "new"), node("c.z", "other"),
+                              node("gone.q", "old")],
+            "lineage_edges": [{"id": "e1", "source": "a.x", "target": "b.y", "run_id": "new"},
+                              {"id": "e2", "source": "a.x", "target": "gone.q", "run_id": "old"}],
+            "lineage_items": [{"id": "i1", "type": "Report", "run_id": "other"},
+                              {"id": "i2", "type": "SemanticModel", "run_id": "new"}],
+            "lineage_item_relations": [{"item": "i1", "depends_on": "i2", "type": "uses", "run_id": "other"},
+                                       {"item": "i1", "depends_on": "i9", "type": "uses", "run_id": "other"}],
+        }
+        graph = current(all_runs, tables)
+        nodes = {n["id"]: n for n in graph["graph_nodes"]}
+        self.assertEqual(set(nodes), {"a.x", "b.y", "c.z"})
+        self.assertEqual((nodes["a.x"]["run_id"], nodes["a.x"]["name"], nodes["a.x"]["scope"]), ("new", "x", "s1"))
+        self.assertEqual([e["id"] for e in graph["graph_edges"]], ["e1"])
+        self.assertEqual({i["id"]: i["itemType"] for i in graph["graph_items"]}, {"i1": "Report", "i2": "SemanticModel"})
+        self.assertEqual([(r["id"], r["relation"]) for r in graph["graph_item_relations"]], [("i1->i2", "uses")])
+
+    def test_definition_maps_every_graph_table_without_reserved_property_names(self):
+        import base64
+        from fabric_lineage.fabric_graph import GRAPH_SCHEMAS, _shape, definition
+        parts = definition("ws", "lh")["parts"]
+        decoded = {p["path"]: json.loads(base64.b64decode(p["payload"])) for p in parts}
+        self.assertEqual({s["properties"]["path"] for s in decoded["dataSources.json"]["dataSources"]},
+                         {f"abfss://ws@onelake.dfs.fabric.microsoft.com/lh/Tables/dbo/{t}" for t in GRAPH_SCHEMAS})
+        names = {p["name"] for t in decoded["graphType.json"]["nodeTypes"] + decoded["graphType.json"]["edgeTypes"]
+                 for p in t["properties"]}
+        self.assertFalse(names & {"label", "type", "edges"})
+        self.assertEqual(_shape(parts), _shape(definition("ws", "lh")["parts"]))
+        self.assertNotEqual(_shape(parts), _shape(definition("ws", "other")["parts"]))

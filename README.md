@@ -69,6 +69,24 @@ cd extractor
 ..\.venv\Scripts\python.exe -m fabric_lineage deploy --lineage-workspace <workspace-id> --lineage-lakehouse <lakehouse-id> --wheel dist\<wheel-file>.whl
 ```
 
+### Optional: Fabric Graph
+
+Tick **Publish to Fabric Graph** in a scan profile (or run the notebook with `action=graph`) to
+also publish the latest lineage as the GraphModel `lineage_graph` in the lineage workspace
+(Fabric Graph is in preview; each reload uses capacity). It is a read-only copy built from the
+`dbo.graph_*` tables, kept current by every later scan and clean-up; the viewer never depends on
+it. Query it with GQL in the graph's query editor, for example:
+
+```gql
+MATCH (a:LineageNode)-[:FLOWS_TO]->{1,8}(b:LineageNode)
+FILTER a.name = 'customer_id' AND a.dataset CONTAINS 'seed'
+RETURN DISTINCT b.dataset AS ds, b.name AS col, b.kind AS kind
+
+MATCH (r:FabricItem)-[:DEPENDS_ON]->(d:FabricItem)
+FILTER r.itemType = 'Report'
+RETURN r.name AS report, d.name AS dependsOn
+```
+
 ## Viewer
 
 A React/Vite Fabric app (Rayfin) that loads the static `lineage.json` and shows

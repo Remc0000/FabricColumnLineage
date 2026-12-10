@@ -1,6 +1,6 @@
 """Entry point for a Fabric notebook: one ``main(action, ...)`` call per job run, driven by the management app.
 
-Actions: scan, delete, prune, health, cleanup, optimize, scheduled (the default, used by the Fabric schedule).
+Actions: scan, delete, prune, health, cleanup, optimize, graph, scheduled (the default, used by the Fabric schedule).
 Every action is recorded in ``lineage_activity``.
 """
 import json
@@ -10,13 +10,14 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import fabric_graph
 from .config import ScanConfig
 from .fabric import ONELAKE, STORAGE_SCOPE, Fabric, TokenProvider, extract, notebook_tokens, spn_tokens
 from .graph import build
 from .maintenance import gone_workspaces, health as health_rows, prune_candidates, stale_runs
 from .tables import delete_runs, optimize as optimize_tables, read_rows, runs, write_delta, write_rows
 
-ACTIONS = ("scan", "delete", "prune", "health", "cleanup", "optimize", "scheduled")
+ACTIONS = ("scan", "delete", "prune", "health", "cleanup", "optimize", "graph", "scheduled")
 
 
 def _tokens(auth: dict | None) -> TokenProvider:
@@ -66,7 +67,19 @@ def remove_snapshots(target: Target, run_ids) -> None:
                        scope=STORAGE_SCOPE)
 
 
-def scan(target: Target, config: ScanConfig) -> dict:
+def graph(target: Target, wanted: bool = False) -> dict | None:
+    """Refresh the optional Fabric Graph copy when it was asked for or is already published. Best effort: the
+    app never reads the graph, so a graph failure is reported in the result instead of failing the action."""
+    try:
+        if not (wanted or fabric_graph.published(target.root, target.storage)):
+            return None
+        return fabric_graph.publish(Fabric(target.tokens), target.workspace, target.lakehouse, target.root,
+                                    target.storage)
+    except Exception as error:
+        return {"error": str(error)[:500]}
+
+
+def scan(target: Target, config: ScanConfig, sync_graph: bool = True) -> dict:
     run_id = str(uuid.uuid4())
     with tempfile.TemporaryDirectory(prefix="lineage-") as folder:
         raw = Path(folder)
@@ -80,9 +93,12 @@ def scan(target: Target, config: ScanConfig) -> dict:
         pruned = prune_candidates(runs(target.root, target.storage), keep_runs=config.keepRuns)
         delete_runs(pruned, target.root, target.storage)
     remove_snapshots(target, previous - {r["run_id"] for r in runs(target.root, target.storage)})
-    return {"runId": run_id, "extractedAt": snapshot["extractedAt"], "scope": snapshot["scope"],
-            "nodes": len(snapshot["nodes"]), "edges": len(snapshot["edges"]), "gaps": len(snapshot["gaps"]),
-            "tables": counts, "pruned": pruned}
+    result = {"runId": run_id, "extractedAt": snapshot["extractedAt"], "scope": snapshot["scope"],
+              "nodes": len(snapshot["nodes"]), "edges": len(snapshot["edges"]), "gaps": len(snapshot["gaps"]),
+              "tables": counts, "pruned": pruned}
+    if sync_graph and (published := graph(target, config.graph)) is not None:
+        result["graph"] = published
+    return result
 
 
 def delete(target: Target, run_ids: list[str]) -> dict:
@@ -90,7 +106,7 @@ def delete(target: Target, run_ids: list[str]) -> dict:
         raise ValueError("Select at least one run to delete")
     tables = delete_runs(run_ids, target.root, target.storage)
     remove_snapshots(target, run_ids)
-    return {"runIds": run_ids, "tables": tables}
+    return _with_graph(target, {"runIds": run_ids, "tables": tables})
 
 
 def prune(target: Target, keep_runs: int, older_than_days: int, dry_run: bool) -> dict:
@@ -98,9 +114,16 @@ def prune(target: Target, keep_runs: int, older_than_days: int, dry_run: bool) -
         raise ValueError("Set keepRuns or olderThanDays")
     doomed = prune_candidates(runs(target.root, target.storage), keep_runs, older_than_days)
     tables = {} if dry_run else delete_runs(doomed, target.root, target.storage)
-    if not dry_run:
+    result = {"runIds": doomed, "dryRun": dry_run, "tables": tables}
+    if not dry_run and doomed:
         remove_snapshots(target, doomed)
-    return {"runIds": doomed, "dryRun": dry_run, "tables": tables}
+        return _with_graph(target, result)
+    return result
+
+
+def _with_graph(target: Target, result: dict) -> dict:
+    published = graph(target)
+    return result if published is None else {**result, "graph": published}
 
 
 def health(target: Target) -> dict:
@@ -125,6 +148,8 @@ def cleanup(target: Target, dry_run: bool) -> dict:
     result = {"goneWorkspaces": sorted(gone), "runIds": doomed, "dryRun": dry_run, "tables": tables}
     if not dry_run:
         result["health"] = health(target)
+        if doomed:
+            return _with_graph(target, result)
     return result
 
 
@@ -147,6 +172,7 @@ def scheduled(target: Target, now: datetime | None = None) -> dict:
                 (read_json(fabric, target.workspace, target.lakehouse, "config/profiles.json") or {})
                 .get("profiles", [])}
     steps: list[dict] = []
+    wants_graph = False
 
     def step(name: str, work):
         try:
@@ -162,7 +188,9 @@ def scheduled(target: Target, now: datetime | None = None) -> dict:
         if profile is None:
             steps.append({"step": f"scan {name}", "status": "failed", "error": "profile not found"})
             continue
-        step(f"scan {name}", lambda p=profile: scan(target, ScanConfig.parse(p["config"])))
+        config = ScanConfig.parse(profile["config"])
+        wants_graph = wants_graph or config.graph
+        step(f"scan {name}", lambda c=config: scan(target, c, sync_graph=False))
     maintenance = schedule.get("maintenance") or {}
     if maintenance_due(maintenance, now):
         keep, days = int(maintenance.get("keepRuns", 0)), int(maintenance.get("olderThanDays", 0))
@@ -173,6 +201,12 @@ def scheduled(target: Target, now: datetime | None = None) -> dict:
         if maintenance.get("optimize"):
             step("optimize", lambda: {"tables": optimize_tables(target.root, target.storage,
                                                                 int(maintenance.get("vacuumHours", 168)))})
+    if steps:
+        # One graph reload after all scans and maintenance; scans skip their own reload above.
+        published = graph(target, wants_graph)
+        if published is not None:
+            steps.append({"step": "graph", "status": "failed" if "error" in published else "succeeded",
+                          "result": published})
     checked = step("health", lambda: health(target)) or {"checkedAt": _now(), "findings": {}}
     failed = [s["step"] for s in steps if s["status"] == "failed"]
     result = {"steps": steps, "health": checked, "failed": failed}
@@ -212,6 +246,10 @@ def main(action: str, lineage_lakehouse_id: str, lineage_workspace_id: str, conf
             result = health(target)
         elif action == "cleanup":
             result = cleanup(target, bool(dry_run))
+        elif action == "graph":
+            result = graph(target, True)
+            if "error" in result:
+                raise RuntimeError(f"Fabric Graph publish failed: {result['error']}")
         elif action == "scheduled":
             result = scheduled(target)
             if result["failed"]:

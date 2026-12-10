@@ -36,7 +36,8 @@ class ScanConfig:
     keepRuns: int = 0
     """Keep at most this many runs per scope (0 keeps every run that replaceScope leaves)."""
     graph: bool = False
-    """Also refresh the optional Fabric Graph model after the scan."""
+    """Publish the lineage to the Fabric Graph model ``lineage_graph`` (GQL); once published, every later change
+    keeps it current. The app never reads the graph."""
 
     @classmethod
     def parse(cls, value: "ScanConfig | dict | str | None") -> "ScanConfig":

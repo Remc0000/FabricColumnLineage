@@ -256,7 +256,8 @@ function ScanTab({ start, busy }: { start: (label: string, body: Request) => Pro
         <label className="manage-check"><input type="checkbox" checked={config.replaceScope}
           onChange={(event) => set('replaceScope', event.target.checked)} />Replace earlier runs of the same scope</label>
         <label className="manage-check"><input type="checkbox" checked={config.graph}
-          onChange={(event) => set('graph', event.target.checked)} />Also refresh the Fabric Graph model</label>
+          onChange={(event) => set('graph', event.target.checked)} />Publish to Fabric Graph (<code>lineage_graph</code>, for GQL queries)</label>
+        <p className="text-200 text-muted-foreground">Once published, every later scan or clean-up keeps the graph current. This app never reads it, so the graph cannot break the lineage view.</p>
       </Panel>
       <Panel title="Run" intro={valid ? `Scans ${config.workspaces.map((id) => names.get(id) ?? id).join(', ')}${config.items.length ? `, seeded by ${config.items.length} item(s)` : ''}.` : 'Select at least one workspace to scan.'}>
         <label className="manage-field">Profile name<input value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder="e.g. Sales domain" /></label>

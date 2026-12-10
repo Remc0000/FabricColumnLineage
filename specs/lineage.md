@@ -22,7 +22,7 @@ metadata platform. Runs locally (CLI) or inside Fabric (notebook, `notebook.main
 | `maxItems` | 300 | Crawl limit (1-5000) |
 | `replaceScope` | `true` | Remove earlier runs of the same scope after success |
 | `keepRuns` | 0 | Keep at most N runs per scope (0: no limit) |
-| `graph` | `false` | Refresh the optional Fabric Graph model |
+| `graph` | `false` | Publish to the Fabric Graph model `lineage_graph`; once published, every later change keeps it current |
 
 The configuration is stored in `capture.json`, the snapshot and `lineage_runs.config`.
 
@@ -70,6 +70,7 @@ Derived edges carry `logic: [{language, statement, code, explanation[]}]`:
 | `health` | Compare captured items with live workspaces (item workspace names resolve to IDs via the identity's workspace list): `ok`, `renamed`, `changed`, `missing`, `workspace_missing` -> `lineage_health` |
 | `cleanup` | Delete runs whose workspaces return HTTP 404 (403 is lost access and is kept); `dry_run` previews; then `health` |
 | `optimize` | Compact and vacuum the lineage tables |
+| `graph` | Publish the current lineage to Fabric Graph (see below) |
 | `scheduled` | Default action (Fabric schedules cannot pass parameters). Reads `Files/config/schedule.json`: scans each listed profile from `profiles.json`, runs maintenance (prune/cleanup/optimize) when the UTC weekday equals `maintenance.weekday` (0 = Sunday, -1 = never), always runs `health`, and with `alerts` on raises a Teams alert. Each step is isolated; any failed step fails the job after all steps ran |
 
 **Teams alerts** (`alerts.py`): when health reports `missing`, `renamed`, `changed` or
@@ -79,6 +80,22 @@ Derived edges carry `logic: [{language, statement, code, explanation[]}]`:
 app_url`). A healthy run writes nothing. The Fabric Activator `lineage_health_alerts` polls the
 table and sends a Teams message per row to the admins; the job then syncs the rule's recipients
 with the `people[].email` entries of `admins.json` (only when they changed).
+
+**Fabric Graph** (`fabric_graph.py`, preview): a read-only side copy for GQL and the Fabric graph
+explorer; the app never reads it, so a missing or failing graph cannot affect the viewer. `publish`
+takes the latest run per scope (a node or item shared by scopes comes from the newest run; edges and
+relations with a missing endpoint are dropped), overwrites `dbo.graph_nodes`, `dbo.graph_edges`,
+`dbo.graph_items` and `dbo.graph_item_relations` (the graph reads schema-enabled lakehouses only
+through a schema, hence `Tables/dbo/`), creates the GraphModel `lineage_graph` when absent (creation
+starts the first load) or syncs its definition when the shape differs, and starts a `RefreshGraph`
+job without waiting. Node types `LineageNode` (`id, name, dataset, kind, workspace, layer, evidence,
+run_id, scope, extracted_at`) and `FabricItem` (`id, name, itemType, workspace, run_id`); edge types
+`FLOWS_TO` (`id, kind, description, evidence, run_id`) and `DEPENDS_ON` (`id, relation, source,
+run_id`). Property names avoid the GQL reserved words `label`, `type` and `edges`. Publishing runs
+after `scan` when `graph` is on, and after `delete`, `prune`, `cleanup` and `scheduled` whenever the
+graph tables exist; it is best effort: failures are reported in the result (`graph.error`, a failed
+`graph` step for `scheduled`) and never undo or fail the scan itself. Graph tables are rewritten,
+so `delete`/`optimize` skip them. Each reload uses capacity.
 
 `scan` also writes the run's snapshot (same contract as `lineage.json`, plus `runId`) to
 `Files/snapshots/<runId>.json`; `delete`/`prune`/`cleanup` remove the snapshot files of removed runs.
