@@ -700,6 +700,236 @@
       },
       "functionCode": "udf.func(\r\n  'listHealth',\r\n  async (\r\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\r\n  ): Promise<HealthRow[]> => {\r\n    await requireAdmin(ctx);\r\n    return query<HealthRow>(\r\n      ctx,\r\n      `SELECT TOP 500 checked_at AS checkedAt, run_id AS runId, item, name, type,\r\n              workspace, status, current_name AS currentName, detail\r\n         FROM dbo.lineage_health ORDER BY CASE WHEN status = 'ok' THEN 1 ELSE 0 END, name`,\r\n    );\r\n  },\r\n  [],\r\n)",
       "capabilities": []
+    },
+    {
+      "name": "listAdmins",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "listAdmins"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<AdminPerson[]>",
+        "fabricFunctionParameters": [
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\n  'listAdmins',\n  async (\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\n  ): Promise<AdminPerson[]> => {\n    await requireAdmin(ctx);\n    return adminPeople(ctx.Tokens.Storage);\n  },\n  [],\n)",
+      "capabilities": []
+    },
+    {
+      "name": "saveAdmins",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "saveAdmins"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<AdminPerson[]>",
+        "fabricFunctionParameters": [
+          {
+            "name": "people",
+            "dataType": "AdminPerson[]",
+            "hasDefaultValue": false
+          },
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\n  'saveAdmins',\n  async (\n    people: AdminPerson[],\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\n  ): Promise<AdminPerson[]> => {\n    await requireAdmin(ctx);\n    const clean = new Map<string, AdminPerson>();\n    for (const person of people) {\n      const id = guid(person.id.trim(), 'Admin object IDs');\n      const email = person.email.trim();\n      if (email && !EMAIL.test(email)) throw new Error(`${email} is not an email address`);\n      clean.set(id, { id, name: person.name.trim().slice(0, 120), email });\n    }\n    if (!clean.has(ctx.user.id.toLowerCase())) throw new Error('You cannot remove yourself as an admin');\n    const next = [...clean.values()].sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id));\n    await writeFile(\n      ctx.Tokens.Storage,\n      'config/admins.json',\n      JSON.stringify({ admins: next.map((p) => p.id), people: next }, null, 2),\n    );\n    return next;\n  },\n  [],\n)",
+      "capabilities": []
+    },
+    {
+      "name": "getSchedule",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "getSchedule"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<ScheduleState>",
+        "fabricFunctionParameters": [
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\n  'getSchedule',\n  async (\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\n  ): Promise<ScheduleState> => {\n    await requireAdmin(ctx);\n    const current = await fabricSchedule(ctx, await notebookId(ctx));\n    return {\n      settings: await scheduleSettings(ctx.Tokens.Storage),\n      fabricScheduleId: current?.id ?? null,\n      fabricEnabled: current?.enabled ?? false,\n    };\n  },\n  [],\n)",
+      "capabilities": []
+    },
+    {
+      "name": "saveSchedule",
+      "scriptFile": "src\\function_app.ts",
+      "bindings": [
+        {
+          "name": "req",
+          "type": "httpTrigger",
+          "direction": "in",
+          "authLevel": "anonymous",
+          "methods": [
+            "post"
+          ],
+          "route": "saveSchedule"
+        },
+        {
+          "name": "$return",
+          "type": "http",
+          "direction": "out"
+        },
+        {
+          "name": "__generic_Fabric",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Fabric"
+        },
+        {
+          "name": "__generic_Sql",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Sql"
+        },
+        {
+          "name": "__generic_Storage",
+          "direction": "in",
+          "type": "FabricItem",
+          "alias": "",
+          "audienceType": "Storage"
+        }
+      ],
+      "fabricProperties": {
+        "fabricMetadataSchemaVersion": "1.0",
+        "fabricFunctionReturnType": "Promise<ScheduleState>",
+        "fabricFunctionParameters": [
+          {
+            "name": "settings",
+            "dataType": "ScheduleSettings",
+            "hasDefaultValue": false
+          },
+          {
+            "name": "ctx",
+            "dataType": "RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>",
+            "hasDefaultValue": false
+          }
+        ]
+      },
+      "functionCode": "udf.func(\n  'saveSchedule',\n  async (\n    settings: ScheduleSettings,\n    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,\n  ): Promise<ScheduleState> => {\n    await requireAdmin(ctx);\n    if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(settings.time)) throw new Error('Time must be HH:mm');\n    if (!settings.timeZone.trim()) throw new Error('Choose a time zone');\n    const m = settings.maintenance;\n    if (!Number.isInteger(m.weekday) || m.weekday < -1 || m.weekday > 6) throw new Error('Invalid maintenance day');\n    const known = new Set((await profiles(ctx.Tokens.Storage)).map((p) => p.name));\n    const missing = settings.scans.filter((name) => !known.has(name));\n    if (missing.length) throw new Error(`Unknown scan profiles: ${missing.join(', ')}`);\n    const clean: ScheduleSettings = {\n      ...settings,\n      timeZone: settings.timeZone.trim(),\n      maintenance: {\n        ...m,\n        keepRuns: Math.max(0, Math.trunc(m.keepRuns)),\n        olderThanDays: Math.max(0, Math.trunc(m.olderThanDays)),\n        vacuumHours: Math.max(0, Math.trunc(m.vacuumHours)),\n      },\n    };\n    await writeFile(\n      ctx.Tokens.Storage,\n      'config/schedule.json',\n      JSON.stringify({ ...clean, appUrl: APP_URL, updatedAt: new Date().toISOString() }, null, 2),\n    );\n\n    const notebook = await notebookId(ctx);\n    const current = await fabricSchedule(ctx, notebook);\n    const base = `${FABRIC}/workspaces/${LINEAGE_WORKSPACE}/items/${notebook}/jobs/RunNotebook/schedules`;\n    const now = new Date();\n    const body = JSON.stringify({\n      enabled: clean.enabled,\n      configuration: {\n        type: 'Daily',\n        startDateTime: localDateTime(now),\n        endDateTime: localDateTime(new Date(now.getTime() + 5 * 365 * 24 * 3600 * 1000)),\n        localTimeZoneId: clean.timeZone,\n        times: [clean.time],\n      },\n    });\n    let saved: FabricSchedule | null = current;\n    if (current || clean.enabled) {\n      const response = await call(current ? `${base}/${current.id}` : base, ctx.Tokens.Fabric, {\n        method: current ? 'PATCH' : 'POST',\n        headers: { 'Content-Type': 'application/json' },\n        body,\n      });\n      if (!response.ok) {\n        throw new Error(`Fabric schedule update failed (${response.status}): ${(await response.text()).slice(0, 300)}`);\n      }\n      saved = (await response.json()) as FabricSchedule;\n    }\n    return { settings: clean, fabricScheduleId: saved?.id ?? null, fabricEnabled: saved?.enabled ?? false };\n  },\n  [],\n)",
+      "capabilities": []
     }
   ],
   "packageVersions": {

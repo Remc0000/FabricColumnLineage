@@ -18,6 +18,8 @@ const NOTEBOOK_NAME = 'lineage_extractor';
 const FABRIC = 'https://api.fabric.microsoft.com/v1';
 const FILES = `https://onelake.dfs.fabric.microsoft.com/${LINEAGE_WORKSPACE}/${LINEAGE_LAKEHOUSE}/Files`;
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const APP_URL = 'https://game-frost-f2d54e8a46-westus3.webapp.fabricapps.net';
 const TIMEOUT_MS = 30_000;
 
 type Tokens = { Fabric: string; Storage: string; Sql: string };
@@ -110,6 +112,35 @@ export type HealthRow = {
   status: string;
   currentName: string | null;
   detail: string | null;
+};
+
+export type AdminPerson = { id: string; name: string; email: string };
+
+export type MaintenanceSettings = {
+  /** 0 = Sunday ... 6 = Saturday (UTC); -1 = no automatic maintenance. */
+  weekday: number;
+  keepRuns: number;
+  olderThanDays: number;
+  cleanup: boolean;
+  optimize: boolean;
+  vacuumHours: number;
+};
+
+export type ScheduleSettings = {
+  enabled: boolean;
+  /** HH:mm in timeZone. */
+  time: string;
+  /** Windows time zone ID, as the Fabric scheduler expects. */
+  timeZone: string;
+  scans: string[];
+  maintenance: MaintenanceSettings;
+  alerts: boolean;
+};
+
+export type ScheduleState = {
+  settings: ScheduleSettings;
+  fabricScheduleId: string | null;
+  fabricEnabled: boolean;
 };
 
 async function call(url: string, token: string, init: RequestInit = {}): Promise<Response> {
@@ -479,6 +510,162 @@ udf.func(
               workspace, status, current_name AS currentName, detail
          FROM dbo.lineage_health ORDER BY CASE WHEN status = 'ok' THEN 1 ELSE 0 END, name`,
     );
+  },
+  [],
+);
+
+type AdminsFile = { admins?: string[]; people?: AdminPerson[] };
+
+async function adminPeople(token: string): Promise<AdminPerson[]> {
+  const text = await readFile(token, 'config/admins.json');
+  const file: AdminsFile = text ? (JSON.parse(text) as AdminsFile) : {};
+  const people = new Map((file.people ?? []).map((p) => [p.id.toLowerCase(), p]));
+  return (file.admins ?? []).map((id) => people.get(id.toLowerCase()) ?? { id, name: '', email: '' });
+}
+
+udf.func(
+  'listAdmins',
+  async (
+    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,
+  ): Promise<AdminPerson[]> => {
+    await requireAdmin(ctx);
+    return adminPeople(ctx.Tokens.Storage);
+  },
+  [],
+);
+
+udf.func(
+  'saveAdmins',
+  async (
+    people: AdminPerson[],
+    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,
+  ): Promise<AdminPerson[]> => {
+    await requireAdmin(ctx);
+    const clean = new Map<string, AdminPerson>();
+    for (const person of people) {
+      const id = guid(person.id.trim(), 'Admin object IDs');
+      const email = person.email.trim();
+      if (email && !EMAIL.test(email)) throw new Error(`${email} is not an email address`);
+      clean.set(id, { id, name: person.name.trim().slice(0, 120), email });
+    }
+    if (!clean.has(ctx.user.id.toLowerCase())) throw new Error('You cannot remove yourself as an admin');
+    const next = [...clean.values()].sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id));
+    await writeFile(
+      ctx.Tokens.Storage,
+      'config/admins.json',
+      JSON.stringify({ admins: next.map((p) => p.id), people: next }, null, 2),
+    );
+    return next;
+  },
+  [],
+);
+
+const DEFAULT_SCHEDULE: ScheduleSettings = {
+  enabled: false,
+  time: '02:00',
+  timeZone: 'W. Europe Standard Time',
+  scans: [],
+  maintenance: { weekday: 0, keepRuns: 10, olderThanDays: 0, cleanup: true, optimize: true, vacuumHours: 168 },
+  alerts: true,
+};
+
+type FabricSchedule = { id: string; enabled: boolean };
+
+async function fabricSchedule(ctx: Caller, notebook: string): Promise<FabricSchedule | null> {
+  const schedules = await fabricList<FabricSchedule>(
+    ctx,
+    `/workspaces/${LINEAGE_WORKSPACE}/items/${notebook}/jobs/RunNotebook/schedules`,
+  );
+  return schedules[0] ?? null;
+}
+
+async function scheduleSettings(token: string): Promise<ScheduleSettings> {
+  const text = await readFile(token, 'config/schedule.json');
+  const saved = text ? (JSON.parse(text) as Partial<ScheduleSettings>) : {};
+  return {
+    ...DEFAULT_SCHEDULE,
+    ...saved,
+    maintenance: { ...DEFAULT_SCHEDULE.maintenance, ...(saved.maintenance ?? {}) },
+  };
+}
+
+function localDateTime(date: Date): string {
+  return date.toISOString().slice(0, 19);
+}
+
+udf.func(
+  'getSchedule',
+  async (
+    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,
+  ): Promise<ScheduleState> => {
+    await requireAdmin(ctx);
+    const current = await fabricSchedule(ctx, await notebookId(ctx));
+    return {
+      settings: await scheduleSettings(ctx.Tokens.Storage),
+      fabricScheduleId: current?.id ?? null,
+      fabricEnabled: current?.enabled ?? false,
+    };
+  },
+  [],
+);
+
+udf.func(
+  'saveSchedule',
+  async (
+    settings: ScheduleSettings,
+    ctx: RayfinContext<Record<string, never>, AudienceType.Fabric | AudienceType.Storage | AudienceType.Sql>,
+  ): Promise<ScheduleState> => {
+    await requireAdmin(ctx);
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(settings.time)) throw new Error('Time must be HH:mm');
+    if (!settings.timeZone.trim()) throw new Error('Choose a time zone');
+    const m = settings.maintenance;
+    if (!Number.isInteger(m.weekday) || m.weekday < -1 || m.weekday > 6) throw new Error('Invalid maintenance day');
+    const known = new Set((await profiles(ctx.Tokens.Storage)).map((p) => p.name));
+    const missing = settings.scans.filter((name) => !known.has(name));
+    if (missing.length) throw new Error(`Unknown scan profiles: ${missing.join(', ')}`);
+    const clean: ScheduleSettings = {
+      ...settings,
+      timeZone: settings.timeZone.trim(),
+      maintenance: {
+        ...m,
+        keepRuns: Math.max(0, Math.trunc(m.keepRuns)),
+        olderThanDays: Math.max(0, Math.trunc(m.olderThanDays)),
+        vacuumHours: Math.max(0, Math.trunc(m.vacuumHours)),
+      },
+    };
+    await writeFile(
+      ctx.Tokens.Storage,
+      'config/schedule.json',
+      JSON.stringify({ ...clean, appUrl: APP_URL, updatedAt: new Date().toISOString() }, null, 2),
+    );
+
+    const notebook = await notebookId(ctx);
+    const current = await fabricSchedule(ctx, notebook);
+    const base = `${FABRIC}/workspaces/${LINEAGE_WORKSPACE}/items/${notebook}/jobs/RunNotebook/schedules`;
+    const now = new Date();
+    const body = JSON.stringify({
+      enabled: clean.enabled,
+      configuration: {
+        type: 'Daily',
+        startDateTime: localDateTime(now),
+        endDateTime: localDateTime(new Date(now.getTime() + 5 * 365 * 24 * 3600 * 1000)),
+        localTimeZoneId: clean.timeZone,
+        times: [clean.time],
+      },
+    });
+    let saved: FabricSchedule | null = current;
+    if (current || clean.enabled) {
+      const response = await call(current ? `${base}/${current.id}` : base, ctx.Tokens.Fabric, {
+        method: current ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      });
+      if (!response.ok) {
+        throw new Error(`Fabric schedule update failed (${response.status}): ${(await response.text()).slice(0, 300)}`);
+      }
+      saved = (await response.json()) as FabricSchedule;
+    }
+    return { settings: clean, fabricScheduleId: saved?.id ?? null, fabricEnabled: saved?.enabled ?? false };
   },
   [],
 );

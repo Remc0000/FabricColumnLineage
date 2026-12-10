@@ -8,7 +8,8 @@ from pathlib import Path
 from .fabric import API, ONELAKE, STORAGE_SCOPE, Fabric
 
 NOTEBOOK_NAME = "lineage_extractor"
-PARAMETERS = {"action": "health", "config": "", "run_ids": "", "keep_runs": 0, "older_than_days": 0,
+# Fabric schedules cannot pass notebook parameters, so the default action is the scheduled job.
+PARAMETERS = {"action": "scheduled", "config": "", "run_ids": "", "keep_runs": 0, "older_than_days": 0,
               "dry_run": False, "vacuum_hours": 168, "activity_id": "", "auth": ""}
 
 
@@ -55,7 +56,8 @@ def notebook_source(workspace: str, lakehouse: str, wheel: str) -> str:
         "# Fabric notebook source", "# METADATA ********************", _meta(header),
         "# MARKDOWN ********************",
         "# MARKDOWN # Fabric column lineage extractor\n# MARKDOWN Run by the management app with job parameters. "
-        "Actions: scan, delete, prune, health, cleanup, optimize.",
+        "Actions: scan, delete, prune, health, cleanup, optimize, scheduled (default: the "
+        "Fabric schedule's job, driven by Files/config/schedule.json).",
         "# PARAMETERS CELL ********************", parameters, "# METADATA ********************", cell,
         "# CELL ********************", install, "# METADATA ********************", cell,
         "# CELL ********************", run, "# METADATA ********************", cell, ""])

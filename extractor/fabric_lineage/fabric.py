@@ -17,6 +17,10 @@ API = "https://api.fabric.microsoft.com/v1"
 ONELAKE = "https://onelake.dfs.fabric.microsoft.com"
 FABRIC_SCOPE = "fabric"
 STORAGE_SCOPE = "storage"
+KUSTO_SCOPE = "kusto"
+SCOPES = {FABRIC_SCOPE: "https://api.fabric.microsoft.com/.default",
+          STORAGE_SCOPE: "https://storage.azure.com/.default",
+          KUSTO_SCOPE: "https://kusto.kusto.windows.net/.default"}
 TokenProvider = Callable[[str], str]
 DEFINITION_TYPES = {"SemanticModel", "Report", "DataBuildToolJob"}
 ONELAKE_URL = re.compile(r"onelake\.dfs\.fabric\.microsoft\.com/([0-9a-f-]{36})/([0-9a-f-]{36})", re.I)
@@ -26,15 +30,13 @@ def cli_tokens(tenant: str | None = None) -> TokenProvider:
     """Tokens from the signed-in Azure CLI account (local runs)."""
     from azure.identity import AzureCliCredential
     credential = AzureCliCredential(tenant_id=tenant, process_timeout=120)
-    scopes = {FABRIC_SCOPE: "https://api.fabric.microsoft.com/.default",
-              STORAGE_SCOPE: "https://storage.azure.com/.default"}
-    return lambda scope: credential.get_token(scopes[scope]).token
+    return lambda scope: credential.get_token(SCOPES[scope]).token
 
 
 def notebook_tokens() -> TokenProvider:
     """Tokens of the identity running a Fabric notebook."""
     import notebookutils  # type: ignore[import-not-found]
-    audiences = {FABRIC_SCOPE: "pbi", STORAGE_SCOPE: "storage"}
+    audiences = {FABRIC_SCOPE: "pbi", STORAGE_SCOPE: "storage", KUSTO_SCOPE: "kusto"}
     return lambda scope: notebookutils.credentials.getToken(audiences[scope])
 
 
@@ -44,9 +46,7 @@ def spn_tokens(tenant: str, client_id: str, key_vault_url: str, secret_name: str
     from azure.identity import ClientSecretCredential
     credential = ClientSecretCredential(tenant, client_id,
                                         notebookutils.credentials.getSecret(key_vault_url, secret_name))
-    scopes = {FABRIC_SCOPE: "https://api.fabric.microsoft.com/.default",
-              STORAGE_SCOPE: "https://storage.azure.com/.default"}
-    return lambda scope: credential.get_token(scopes[scope]).token
+    return lambda scope: credential.get_token(SCOPES[scope]).token
 
 
 DELTA_TO_SQL = {"string": "varchar", "long": "bigint", "integer": "int", "short": "smallint", "byte": "smallint",
@@ -490,8 +490,12 @@ class Crawl:
 
 
 def _status(error: Exception) -> str:
-    match = re.search(r"failed: (\d{3})", str(error))
-    return f"HTTP {match.group(1)}" if match else str(error).splitlines()[0][:160]
+    text = str(error)
+    match = re.search(r"failed: (\d{3})", text)
+    code = re.search(r'"errorCode"\s*:\s*"([^"]+)"', text)
+    if match:
+        return f"HTTP {match.group(1)}" + (f" {code.group(1)}" if code else "")
+    return text.splitlines()[0][:160]
 
 
 def extract(workspaces: list[str] | str, raw: Path, tenant: str | None = None, tokens: TokenProvider | None = None,

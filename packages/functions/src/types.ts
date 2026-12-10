@@ -65,4 +65,20 @@ export type AppFunctionsSchema = {
     input: Record<string, never>;
     output: { checkedAt: string; runId: string; item: string; name: string; type: string; workspace: string; status: string; currentName: null | string; detail: null | string }[];
   };
+  listAdmins: {
+    input: Record<string, never>;
+    output: { id: string; name: string; email: string }[];
+  };
+  saveAdmins: {
+    input: { people: { id: string; name: string; email: string }[] };
+    output: { id: string; name: string; email: string }[];
+  };
+  getSchedule: {
+    input: Record<string, never>;
+    output: { settings: { enabled: boolean; time: string; timeZone: string; scans: string[]; maintenance: { weekday: number; keepRuns: number; olderThanDays: number; cleanup: boolean; optimize: boolean; vacuumHours: number }; alerts: boolean }; fabricScheduleId: null | string; fabricEnabled: boolean };
+  };
+  saveSchedule: {
+    input: { settings: { enabled: boolean; time: string; timeZone: string; scans: string[]; maintenance: { weekday: number; keepRuns: number; olderThanDays: number; cleanup: boolean; optimize: boolean; vacuumHours: number }; alerts: boolean } };
+    output: { settings: { enabled: boolean; time: string; timeZone: string; scans: string[]; maintenance: { weekday: number; keepRuns: number; olderThanDays: number; cleanup: boolean; optimize: boolean; vacuumHours: number }; alerts: boolean }; fabricScheduleId: null | string; fabricEnabled: boolean };
+  };
 };

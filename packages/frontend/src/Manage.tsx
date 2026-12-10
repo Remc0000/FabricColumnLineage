@@ -417,7 +417,128 @@ function ActivityTab({ refresh }: { refresh: number }) {
   );
 }
 
-const TABS = ['Scan', 'Runs', 'Maintenance', 'Activity'] as const;
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const TIME_ZONES = ['W. Europe Standard Time', 'GMT Standard Time', 'UTC', 'Eastern Standard Time', 'Pacific Standard Time'];
+type Settings = Out<'getSchedule'>['settings'];
+
+function ScheduleTab() {
+  const [state, setState] = useState<Out<'getSchedule'>>();
+  const [settings, setSettings] = useState<Settings>();
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState('');
+  useEffect(() => {
+    void (async () => {
+      try {
+        const api = await fn();
+        const [current, stored] = await Promise.all([api.getSchedule.invoke(), api.getProfiles.invoke()]);
+        setState(current); setSettings(current.settings); setProfiles(stored);
+      } catch (reason) { setError(message(reason)); }
+    })();
+  }, []);
+  if (error && !settings) return <Panel title="Schedule"><p className="text-300 text-destructive" role="alert">{error}</p></Panel>;
+  if (!settings) return <p className="text-300 text-muted-foreground" role="status">Loading the schedule…</p>;
+  const set = <K extends keyof Settings>(key: K, value: Settings[K]) => setSettings({ ...settings, [key]: value });
+  const setMaintenance = <K extends keyof Settings['maintenance']>(key: K, value: Settings['maintenance'][K]) =>
+    set('maintenance', { ...settings.maintenance, [key]: value });
+  const save = async () => {
+    setSaving(true); setError(''); setSaved('');
+    try {
+      const next = await (await fn()).saveSchedule.invoke({ settings });
+      setState(next); setSettings(next.settings);
+      setSaved(next.fabricEnabled ? `Scheduled daily at ${next.settings.time} (${next.settings.timeZone}).` : 'Saved; the schedule is off.');
+    } catch (reason) { setError(message(reason)); } finally { setSaving(false); }
+  };
+  return (
+    <div className="manage-grid">
+      <Panel title="Daily job" intro="A Fabric schedule on the lineage_extractor notebook runs the selected scan profiles, the weekly maintenance and a health check.">
+        <label className="manage-check"><input type="checkbox" checked={settings.enabled} onChange={(event) => set('enabled', event.target.checked)} /> Run every day</label>
+        <div className="manage-pair">
+          <label className="manage-field">Time<input type="time" value={settings.time} onChange={(event) => set('time', event.target.value)} /></label>
+          <label className="manage-field">Time zone<select value={settings.timeZone} onChange={(event) => set('timeZone', event.target.value)}>
+            {[...new Set([settings.timeZone, ...TIME_ZONES])].map((zone) => <option key={zone}>{zone}</option>)}
+          </select></label>
+        </div>
+        <fieldset className="manage-field"><legend>Scan profiles</legend>
+          {!profiles.length && <p className="text-200 text-muted-foreground">Save a scan profile on the Scan tab first; without one only maintenance and the health check run.</p>}
+          {profiles.map((profile) => <label key={profile.name} className="manage-check"><input type="checkbox" checked={settings.scans.includes(profile.name)}
+            onChange={(event) => set('scans', toggle(settings.scans, profile.name, event.target.checked))} /> {profile.name}</label>)}
+        </fieldset>
+        <p className="text-200 text-muted-foreground">Fabric schedule: {state?.fabricScheduleId ? (state.fabricEnabled ? 'on' : 'off') : 'not created yet'}</p>
+      </Panel>
+      <Panel title="Automatic maintenance" intro="Runs on one day a week (UTC), after the scans.">
+        <label className="manage-field">Day<select value={settings.maintenance.weekday} onChange={(event) => setMaintenance('weekday', Number(event.target.value))}>
+          <option value={-1}>Never</option>
+          {WEEKDAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}
+        </select></label>
+        <div className="manage-pair">
+          <label className="manage-field">Keep runs per scope<input type="number" min={0} value={settings.maintenance.keepRuns} onChange={(event) => setMaintenance('keepRuns', Number(event.target.value))} /></label>
+          <label className="manage-field">Older than (days)<input type="number" min={0} value={settings.maintenance.olderThanDays} onChange={(event) => setMaintenance('olderThanDays', Number(event.target.value))} /></label>
+        </div>
+        <label className="manage-check"><input type="checkbox" checked={settings.maintenance.cleanup} onChange={(event) => setMaintenance('cleanup', event.target.checked)} /> Clean up runs of removed workspaces</label>
+        <label className="manage-check"><input type="checkbox" checked={settings.maintenance.optimize} onChange={(event) => setMaintenance('optimize', event.target.checked)} /> Optimize and vacuum the tables</label>
+      </Panel>
+      <Panel title="Teams alerts" intro="When the health check finds missing, renamed or changed items, or a step fails, a Fabric Activator sends a Teams message to every admin with an email address.">
+        <label className="manage-check"><input type="checkbox" checked={settings.alerts} onChange={(event) => set('alerts', event.target.checked)} /> Send alerts</label>
+      </Panel>
+      <div className="manage-actions">
+        <button className="manage-primary" disabled={saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save schedule'}</button>
+        {saved && <span className="text-300 text-primary" role="status">{saved}</span>}
+        {error && <span className="text-300 text-destructive" role="alert">{error}</span>}
+      </div>
+    </div>
+  );
+}
+
+type Person = Out<'listAdmins'>[number];
+
+function AdminsTab({ userId }: { userId: string }) {
+  const [people, setPeople] = useState<Person[]>();
+  const [draft, setDraft] = useState<Person>({ id: '', name: '', email: '' });
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    void (async () => {
+      try { setPeople(await (await fn()).listAdmins.invoke()); } catch (reason) { setError(message(reason)); }
+    })();
+  }, []);
+  const persist = async (next: Person[]) => {
+    setSaving(true); setError('');
+    try { setPeople(await (await fn()).saveAdmins.invoke({ people: next })); return true; }
+    catch (reason) { setError(message(reason)); return false; } finally { setSaving(false); }
+  };
+  const update = (id: string, patch: Partial<Person>) => setPeople((old) => old?.map((p) => p.id === id ? { ...p, ...patch } : p));
+  if (!people) return error ? <Panel title="Admins"><p className="text-300 text-destructive" role="alert">{error}</p></Panel>
+    : <p className="text-300 text-muted-foreground" role="status">Loading admins…</p>;
+  return (
+    <Panel title="Admins" intro="Admins can scan, maintain and schedule. Teams alerts go to their email addresses. Sign-in only reveals the Entra object ID, so enter names and emails yourself.">
+      <ul className="manage-findings">{people.map((person) => <li key={person.id}>
+        <div className="manage-pair">
+          <label className="manage-field">Name<input value={person.name} onChange={(event) => update(person.id, { name: event.target.value })} /></label>
+          <label className="manage-field">Email<input type="email" value={person.email} onChange={(event) => update(person.id, { email: event.target.value })} /></label>
+        </div>
+        <span className="text-200 text-muted-foreground">{person.id}{person.id === userId.toLowerCase() && ' (you)'}</span>
+        {person.id !== userId.toLowerCase() && <button disabled={saving} onClick={() => {
+          if (window.confirm(`Remove ${person.name || person.id} as an admin?`)) void persist(people.filter((p) => p.id !== person.id));
+        }}>Remove</button>}
+      </li>)}</ul>
+      <div className="manage-actions"><button className="manage-primary" disabled={saving} onClick={() => void persist(people)}>{saving ? 'Saving…' : 'Save changes'}</button></div>
+      <h3 className="text-400 font-semibold mt-400">Add an admin</h3>
+      <div className="manage-pair">
+        <label className="manage-field">Entra object ID<input value={draft.id} placeholder="00000000-0000-0000-0000-000000000000" onChange={(event) => setDraft({ ...draft, id: event.target.value.trim() })} /></label>
+        <label className="manage-field">Name<input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
+        <label className="manage-field">Email<input type="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} /></label>
+      </div>
+      <div className="manage-actions"><button disabled={saving || !draft.id} onClick={() => void (async () => {
+        if (await persist([...people, draft])) setDraft({ id: '', name: '', email: '' });
+      })()}>Add admin</button></div>
+      {error && <p className="text-300 text-destructive" role="alert">{error}</p>}
+    </Panel>
+  );
+}
+
+const TABS = ['Scan', 'Runs', 'Maintenance', 'Schedule', 'Admins', 'Activity'] as const;
 
 /** Admin screen: configure and run scans and maintenance through the app's functions (signed-in callers only). */
 export function Manage({ onExplore, onClose }: { onExplore: (data: LineageSnapshot) => void; onClose: () => void }) {
@@ -475,6 +596,8 @@ export function Manage({ onExplore, onClose }: { onExplore: (data: LineageSnapsh
           {tab === 'Scan' && <ScanTab start={start} busy={busy} />}
           {tab === 'Runs' && <RunsTab runs={runs} onExplore={onExplore} start={start} busy={busy} error={runsError} />}
           {tab === 'Maintenance' && <MaintenanceTab start={start} busy={busy} refresh={refresh} />}
+          {tab === 'Schedule' && <ScheduleTab />}
+          {tab === 'Admins' && access && <AdminsTab userId={access.userId} />}
           {tab === 'Activity' && <ActivityTab refresh={refresh} />}
         </div>
       </JobContext.Provider>}

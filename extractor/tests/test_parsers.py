@@ -358,3 +358,42 @@ class ConfigAndMaintenanceTests(unittest.TestCase):
                  {"run_id": "r", "id": "c", "name": "x", "type": "Report", "workspace": "elsewhere"}]
         statuses = {row["item"]: row["status"] for row in health(FakeFabric(), runs, items, "now")}
         self.assertEqual(statuses, {"a": "ok", "b": "missing", "c": "workspace_missing"})
+
+
+class StatusTests(unittest.TestCase):
+    def test_gap_names_the_fabric_error_code(self):
+        from fabric_lineage.fabric import _status
+        error = RuntimeError('GET /lakehouses/x failed: 404 {"errorCode":"CapacityNotActive","message":"paused"}')
+        self.assertEqual(_status(error), "HTTP 404 CapacityNotActive")
+
+
+class AlertTests(unittest.TestCase):
+    def test_healthy_run_raises_no_alert(self):
+        from fabric_lineage.alerts import alert_row
+        self.assertIsNone(alert_row("2026-12-10T02:00:00+00:00", {"ok": 12}, [], ""))
+
+    def test_alert_counts_problems_and_failed_steps(self):
+        from fabric_lineage.alerts import alert_row, ingest_command
+        row = alert_row("2026-12-10T02:00:00+00:00", {"ok": 3, "missing": 2, "renamed": 1}, ["scan CentralLake"], "u")
+        self.assertEqual((row["findings"], row["missing"], row["renamed"], row["failed_actions"]), (3, 2, 1, 1))
+        self.assertEqual(row["summary"], 'Lineage health: 2 missing; 1 renamed; failed: scan CentralLake')
+        command = ingest_command({**row, "summary": 'say "hi"\x01'})
+        self.assertTrue(command.startswith(".set-or-append HealthAlerts <| print checked_at=datetime(2026-12-10T02:00:00Z)"))
+        self.assertIn('summary="say \\"hi\\" "', command)
+
+    def test_recipients_follow_admins(self):
+        from fabric_lineage.alerts import set_recipients
+        rule = {"steps": [{"name": "ActStep", "rows": [{"kind": "TeamsMessage", "arguments": [
+            {"name": "recipients", "type": "array", "values": [{"type": "string", "value": "old@x.com"}]}]}]}]}
+        entities = [{"type": "timeSeriesView-v1", "payload": {"definition": {"type": "Rule", "instance": json.dumps(rule)}}}]
+        self.assertTrue(set_recipients(entities, ["a@x.com"]))
+        self.assertIn("a@x.com", entities[0]["payload"]["definition"]["instance"])
+        self.assertFalse(set_recipients(entities, ["a@x.com"]))
+
+    def test_maintenance_weekday_is_sunday_based(self):
+        from datetime import datetime, timezone
+        from fabric_lineage.notebook import maintenance_due
+        sunday = datetime(2026, 12, 13, 2, tzinfo=timezone.utc)
+        self.assertTrue(maintenance_due({"weekday": 0}, sunday))
+        self.assertFalse(maintenance_due({"weekday": 1}, sunday))
+        self.assertFalse(maintenance_due({}, sunday))

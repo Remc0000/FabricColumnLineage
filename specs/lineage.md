@@ -70,6 +70,15 @@ Derived edges carry `logic: [{language, statement, code, explanation[]}]`:
 | `health` | Compare captured items with live workspaces (item workspace names resolve to IDs via the identity's workspace list): `ok`, `renamed`, `changed`, `missing`, `workspace_missing` -> `lineage_health` |
 | `cleanup` | Delete runs whose workspaces return HTTP 404 (403 is lost access and is kept); `dry_run` previews; then `health` |
 | `optimize` | Compact and vacuum the lineage tables |
+| `scheduled` | Default action (Fabric schedules cannot pass parameters). Reads `Files/config/schedule.json`: scans each listed profile from `profiles.json`, runs maintenance (prune/cleanup/optimize) when the UTC weekday equals `maintenance.weekday` (0 = Sunday, -1 = never), always runs `health`, and with `alerts` on raises a Teams alert. Each step is isolated; any failed step fails the job after all steps ran |
+
+**Teams alerts** (`alerts.py`): when health reports `missing`, `renamed`, `changed` or
+`workspace_missing` items, or a scheduled step failed, one row is appended (`.set-or-append`) to
+`HealthAlerts` in the KQL database `lineage_alerts` (Eventhouse in the lineage workspace; columns
+`checked_at, findings, missing, renamed, changed, workspace_missing, failed_actions, summary,
+app_url`). A healthy run writes nothing. The Fabric Activator `lineage_health_alerts` polls the
+table and sends a Teams message per row to the admins; the job then syncs the rule's recipients
+with the `people[].email` entries of `admins.json` (only when they changed).
 
 `scan` also writes the run's snapshot (same contract as `lineage.json`, plus `runId`) to
 `Files/snapshots/<runId>.json`; `delete`/`prune`/`cleanup` remove the snapshot files of removed runs.
@@ -89,6 +98,10 @@ use the caller's token, so a user only sees workspaces and items they can access
 | `getJob({jobId, activityId})` | Job status, failure and the activity summary |
 | `listRuns`, `listHealth`, `listActivity` | Read the lineage tables via the SQL analytics endpoint |
 | `getSnapshot({runId})` | The stored snapshot JSON of a run, or `null` |
+| `listAdmins`, `saveAdmins({people})` | Admins with name and email; writes `{admins, people}` to `admins.json`. IDs must be GUIDs, emails valid, and the caller cannot remove themselves |
+| `getSchedule`, `saveSchedule({settings})` | `schedule.json` (time, Windows time zone, profiles, maintenance, alerts) plus the Daily Fabric schedule on the notebook (created or patched; owned by the app identity) |
+
+Sign-in exposes only the user's Entra object ID, so admin names and emails are entered manually.
 
 ## Known gaps (also in the snapshot)
 
@@ -98,7 +111,9 @@ use the caller's token, so a user only sees workspaces and items they can access
 
 ## Viewer
 
-Read-only static app; loads `/lineage.json`. The "Include attributed supplements" toggle hides
+Read-only static app; loads `/lineage.json`. The column browser search can be narrowed by
+workspace and by Fabric item type (Lakehouse, Warehouse, Semantic model, Report, Other — derived
+from the node kind); these filters only narrow the search list, never the traced lineage. The "Include attributed supplements" toggle hides
 non-`extracted` edges. The "Transformation logic" panel shows the logic of the selected link, or of
 all incoming links of the selected column.
 
@@ -123,7 +138,9 @@ Visualisation (D3, `graph-layout.ts`, `LineageGraph.tsx`, `FlowView.tsx`):
   are required; the public viewer stays anonymous. Tabs: *Scan* (workspace role Scan / Never
   follow into, per-item Seed / Exclude, options, saved profiles, run), *Runs* (explore a run's
   stored snapshot, delete runs), *Maintenance* (health, cleanup and prune with preview, optimize;
-  destructive actions confirm first) and *Activity*. Jobs are polled (first after 2 s, then every
+  destructive actions confirm first), *Schedule* (daily time and time zone, profiles to scan,
+  maintenance day and options, Teams alerts), *Admins* (names, emails, add by object ID, remove
+  others with confirmation) and *Activity*. Jobs are polled (first after 2 s, then every
   5 s) until Fabric reports a terminal state. While a job runs, a sticky banner shows its status
   and elapsed time, the button that started it reads "Running…", its panel shows an inline
   running note, and all other job buttons are disabled; on completion the panel reports the

@@ -9,7 +9,7 @@ import { useContext, useEffect, useMemo, useState } from 'react';
 import { ThemeContext } from './hooks/theme.context';
 import { FlowView } from './FlowView';
 import { LineageGraph } from './LineageGraph';
-import { impact, parseSnapshot, type LineageEdge, type LineageSnapshot, type TransformationLogic } from './lineage';
+import { fabricItemType, impact, parseSnapshot, type LineageEdge, type LineageSnapshot, type TransformationLogic } from './lineage';
 
 export function Explorer({ data, onBack, onManage }: { data: LineageSnapshot; onBack?: () => void; onManage?: () => void }) {
   const theme = useContext(ThemeContext);
@@ -20,6 +20,8 @@ export function Explorer({ data, onBack, onManage }: { data: LineageSnapshot; on
   const [root, setRoot] = useState(selected);
   const [history, setHistory] = useState<string[]>([]);
   const [search, setSearch] = useState('');
+  const [workspaceFilter, setWorkspaceFilter] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
   const [direction, setDirection] = useState<'both' | 'upstream' | 'downstream'>('both');
   const [derived, setDerived] = useState(true);
   const [view, setView] = useState<'graph' | 'flow'>('graph');
@@ -46,7 +48,13 @@ export function Explorer({ data, onBack, onManage }: { data: LineageSnapshot; on
   const current = data.nodes.find((node) => node.id === selected);
   const edge = visibleEdges.find((entry) => entry.id === edgeId);
   const evidenceIds = edge?.evidence ?? current?.evidence ?? [];
+  const workspaces = useMemo(() => [...new Set(data.nodes.map((node) => node.workspace ?? data.workspace))].sort(),
+    [data.nodes, data.workspace]);
+  const itemTypes = useMemo(() => [...new Set(data.nodes.map(fabricItemType))].sort(), [data.nodes]);
+  // These narrow only the search list; the graph keeps tracing across every workspace and item type.
   const matches = data.nodes.filter((node) =>
+    (!workspaceFilter || (node.workspace ?? data.workspace) === workspaceFilter) &&
+    (!typeFilter || fabricItemType(node) === typeFilter) &&
     `${node.workspace ?? ''} ${node.dataset} ${node.label}`.toLowerCase().includes(search.toLowerCase()));
   return (
     <main className="min-h-screen bg-background text-foreground font-base">
@@ -76,7 +84,25 @@ export function Explorer({ data, onBack, onManage }: { data: LineageSnapshot; on
           <label htmlFor="search" className="block text-300 font-semibold mb-200">Find a field or measure</label>
           <input id="search" value={search} onChange={(event) => setSearch(event.target.value)}
             placeholder="Search name or table" className="w-full rounded-lg border border-input bg-background p-300 text-300" />
-          <p className="my-300 text-200 text-muted-foreground">{matches.length} fields. Select to trace impact.</p>
+          <div className="mt-200 grid grid-cols-2 gap-200">
+            <label className="text-200 text-muted-foreground">Workspace
+              <select aria-label="Filter search by workspace" value={workspaceFilter}
+                onChange={(event) => setWorkspaceFilter(event.target.value)}
+                className="mt-100 w-full rounded-lg border border-input bg-background p-200 text-300 text-foreground">
+                <option value="">All workspaces</option>
+                {workspaces.map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </label>
+            <label className="text-200 text-muted-foreground">Fabric item
+              <select aria-label="Filter search by Fabric item type" value={typeFilter}
+                onChange={(event) => setTypeFilter(event.target.value)}
+                className="mt-100 w-full rounded-lg border border-input bg-background p-200 text-300 text-foreground">
+                <option value="">All item types</option>
+                {itemTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+              </select>
+            </label>
+          </div>
+          <p className="my-300 text-200 text-muted-foreground">{matches.length} fields. Filters narrow this list only; lineage still crosses every workspace and item. Select to trace impact.</p>
           <div className="lineage-fields">
             {matches.map((node) => <button key={node.id} onClick={() => traceFrom(node.id)}
               aria-pressed={node.id === selected}

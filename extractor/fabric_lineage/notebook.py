@@ -1,6 +1,7 @@
 """Entry point for a Fabric notebook: one ``main(action, ...)`` call per job run, driven by the management app.
 
-Actions: scan, delete, prune, health, cleanup, optimize. Every action is recorded in ``lineage_activity``.
+Actions: scan, delete, prune, health, cleanup, optimize, scheduled (the default, used by the Fabric schedule).
+Every action is recorded in ``lineage_activity``.
 """
 import json
 import tempfile
@@ -15,7 +16,7 @@ from .graph import build
 from .maintenance import gone_workspaces, health as health_rows, prune_candidates, stale_runs
 from .tables import delete_runs, optimize as optimize_tables, read_rows, runs, write_delta, write_rows
 
-ACTIONS = ("scan", "delete", "prune", "health", "cleanup", "optimize")
+ACTIONS = ("scan", "delete", "prune", "health", "cleanup", "optimize", "scheduled")
 
 
 def _tokens(auth: dict | None) -> TokenProvider:
@@ -127,6 +128,65 @@ def cleanup(target: Target, dry_run: bool) -> dict:
     return result
 
 
+def maintenance_due(maintenance: dict | None, now: datetime) -> bool:
+    """Weekly maintenance runs on ``weekday`` (0 = Sunday ... 6 = Saturday, UTC)."""
+    weekday = (maintenance or {}).get("weekday")
+    return isinstance(weekday, int) and weekday == (now.weekday() + 1) % 7
+
+
+def scheduled(target: Target, now: datetime | None = None) -> dict:
+    """The schedule's job: scan the selected profiles, run weekly maintenance, check health and raise an alert.
+
+    Driven by Files/config/schedule.json (written by the app); without it only the health check runs. Each step
+    is isolated so one failure does not skip the rest, and failures are counted in the alert."""
+    from .alerts import alert_row, ingest, read_json, sync_recipients
+    now = now or datetime.now(timezone.utc)
+    fabric = Fabric(target.tokens)
+    schedule = read_json(fabric, target.workspace, target.lakehouse, "config/schedule.json") or {}
+    profiles = {p["name"]: p for p in
+                (read_json(fabric, target.workspace, target.lakehouse, "config/profiles.json") or {})
+                .get("profiles", [])}
+    steps: list[dict] = []
+
+    def step(name: str, work):
+        try:
+            result = work()
+            steps.append({"step": name, "status": "succeeded", "result": result})
+            return result
+        except Exception as error:
+            steps.append({"step": name, "status": "failed", "error": str(error)[:500]})
+            return None
+
+    for name in schedule.get("scans", []):
+        profile = profiles.get(name)
+        if profile is None:
+            steps.append({"step": f"scan {name}", "status": "failed", "error": "profile not found"})
+            continue
+        step(f"scan {name}", lambda p=profile: scan(target, ScanConfig.parse(p["config"])))
+    maintenance = schedule.get("maintenance") or {}
+    if maintenance_due(maintenance, now):
+        keep, days = int(maintenance.get("keepRuns", 0)), int(maintenance.get("olderThanDays", 0))
+        if keep > 0 or days > 0:
+            step("prune", lambda: prune(target, keep, days, False))
+        if maintenance.get("cleanup"):
+            step("cleanup", lambda: cleanup(target, False))
+        if maintenance.get("optimize"):
+            step("optimize", lambda: {"tables": optimize_tables(target.root, target.storage,
+                                                                int(maintenance.get("vacuumHours", 168)))})
+    checked = step("health", lambda: health(target)) or {"checkedAt": _now(), "findings": {}}
+    failed = [s["step"] for s in steps if s["status"] == "failed"]
+    result = {"steps": steps, "health": checked, "failed": failed}
+    if schedule.get("alerts"):
+        row = alert_row(checked["checkedAt"], checked["findings"], failed, schedule.get("appUrl", ""))
+        if row:
+            step("alert", lambda: ingest(fabric, target.workspace, row))
+        admins = read_json(fabric, target.workspace, target.lakehouse, "config/admins.json") or {}
+        emails = sorted({p["email"] for p in admins.get("people", []) if p.get("email")})
+        step("recipients", lambda: sync_recipients(fabric, target.workspace, emails))
+        result["failed"] = [s["step"] for s in steps if s["status"] == "failed"]
+    return result
+
+
 def main(action: str, lineage_lakehouse_id: str, lineage_workspace_id: str, config: str | dict | None = None,
          run_ids: list[str] | str | None = None, keep_runs: int = 0, older_than_days: int = 0,
          dry_run: bool = False, vacuum_hours: int = 168, auth: dict | str | None = None,
@@ -138,6 +198,7 @@ def main(action: str, lineage_lakehouse_id: str, lineage_workspace_id: str, conf
         auth = json.loads(auth) if auth.strip() else None
     target = Target(lineage_workspace_id, lineage_lakehouse_id, tokens or _tokens(auth))
     activity = {"id": activity_id or str(uuid.uuid4()), "action": action, "started_at": _now()}
+    summary = None
     try:
         if action == "scan":
             if config is None:
@@ -151,12 +212,18 @@ def main(action: str, lineage_lakehouse_id: str, lineage_workspace_id: str, conf
             result = health(target)
         elif action == "cleanup":
             result = cleanup(target, bool(dry_run))
+        elif action == "scheduled":
+            result = scheduled(target)
+            if result["failed"]:
+                summary = {"action": action, **result, "status": "failed"}
+                raise RuntimeError(f"Scheduled steps failed: {', '.join(result['failed'])}")
         else:
             result = {"tables": optimize_tables(target.root, target.storage, int(vacuum_hours))}
         summary = {"action": action, **result, "status": "succeeded"}
     except Exception as error:
-        summary = {"action": action, "status": "failed", "error": str(error),
-                   "trace": traceback.format_exc(limit=5)}
+        if summary is None:
+            summary = {"action": action, "status": "failed", "error": str(error),
+                       "trace": traceback.format_exc(limit=5)}
         raise
     finally:
         try:

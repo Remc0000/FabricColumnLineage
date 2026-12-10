@@ -116,7 +116,7 @@ def delete_runs(run_ids: list[str], table_root: str, storage_options: dict) -> d
             table = DeltaTable(f"{table_root.rstrip('/')}/{name}", storage_options=storage_options)
         except TableNotFoundError:
             continue
-        if "run_id" not in table.schema().to_pyarrow().names:
+        if "run_id" not in {field.name for field in table.schema().fields}:
             continue
         deleted[name] = table.delete(predicate).get("num_deleted_rows", 0)
     return deleted

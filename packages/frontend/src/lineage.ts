@@ -147,6 +147,16 @@ export function parseSnapshot(value: unknown): LineageSnapshot {
     workspace: value.workspace, extractorVersion: value.extractorVersion, reports: value.reports };
 }
 
+/** The Fabric item type a node belongs to, derived from the extractor's node kind. */
+export function fabricItemType(node: Pick<LineageNode, 'kind'>): string {
+  const kind = node.kind.toLowerCase();
+  if (kind.startsWith('lakehouse ')) return 'Lakehouse';
+  if (kind.startsWith('warehouse ')) return 'Warehouse';
+  if (kind.startsWith('model ') || kind === 'dax measure') return 'Semantic model';
+  if (kind === 'report' || kind === 'report page' || kind.endsWith(' visual') || kind === 'visual') return 'Report';
+  return 'Other';
+}
+
 export function impact(
   selected: string, edges: LineageEdge[], direction: 'upstream' | 'downstream' | 'both'
 ): Set<string> {

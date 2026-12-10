@@ -75,7 +75,9 @@ A React/Vite Fabric app (Rayfin) that loads the static `lineage.json` and shows
 two D3 visualisations: a zoomable **column graph** (draggable table cards per workspace,
 hover to highlight the upstream/downstream path, function badges such as `SUM`
 or `CONCAT` from the extracted logic) and a **dataset flow** Sankey that shows
-how data moves between datasets and workspaces.
+how data moves between datasets and workspaces. The column search can be
+narrowed by workspace and by Fabric item type (Lakehouse, Warehouse, Semantic
+model, Report); the filters only affect the search list, not the lineage.
 
 ```powershell
 npm install
@@ -99,6 +101,16 @@ workspaces and items to scan (optionally following lineage across
 workspaces), save scan profiles, start scans, explore or delete runs, and run
 health checks, cleanup, pruning and optimize. Every action runs as the
 `lineage_extractor` notebook inside Fabric, using Rayfin functions as the API.
+
+The **Admins** tab manages the allow-list with names and email addresses
+(sign-in only reveals object IDs, so enter emails yourself). The **Schedule**
+tab creates a daily Fabric schedule on the notebook that scans the chosen
+profiles, runs maintenance (prune, cleanup, optimize) on one weekday, checks
+health and, when enabled, sends **Teams alerts**: findings or failed steps are
+appended to the `HealthAlerts` table of the `lineage_alerts` KQL database, and
+the Fabric Activator `lineage_health_alerts` messages every admin email.
+Healthy runs write no row. Cost: the Activator polls the Eventhouse hourly,
+which keeps waking it on the capacity.
 
 Deploy with the Rayfin CLI:
 
